@@ -52,6 +52,14 @@ public sealed class MechanicTips
         }
     }
 
+    /// <summary>Picks the wording for your role: "_h" for healers, "_t" for tanks, the plain key for DPS.</summary>
+    private static string ByRole(string key, PlayerProfile me)
+    {
+        var suffix = me.IsHealer ? "_h" : me.IsTank ? "_t" : string.Empty;
+        var roleKey = key + suffix;
+        return Loc.Has(roleKey) ? Loc.Get(roleKey) : Loc.Get(key);
+    }
+
     private bool TryCustom(uint actionId, out string tip)
     {
         tip = string.Empty;
@@ -74,12 +82,12 @@ public sealed class MechanicTips
         var target = AlertEngine.FirstName(cast.TargetName);
         return cast.Kind switch
         {
-            Archetype.CircleOnCaster => Loc.Get("tip_circle_caster"),
+            Archetype.CircleOnCaster => ByRole("tip_circle_caster", me),
             Archetype.CircleOnTargetMe => Loc.Get("tip_circle_target_me"),
             Archetype.CircleOnTargetOther => Loc.Get("tip_circle_target_other", target),
             Archetype.CircleOnGround => Loc.Get("tip_circle_ground"),
-            Archetype.Line => Loc.Get("tip_line"),
-            Archetype.Cone => Loc.Get("tip_cone"),
+            Archetype.Line => ByRole("tip_line", me),
+            Archetype.Cone => ByRole("tip_cone", me),
             Archetype.Raidwide => me.IsHealer ? Loc.Get("tip_raidwide_healer") : Loc.Get("tip_raidwide_other"),
             Archetype.SingleTargetMe => me.IsTank ? Loc.Get("tip_buster_me_tank") : Loc.Get("tip_buster_me_other"),
             Archetype.SingleTargetOther => me.IsHealer ? Loc.Get("tip_buster_other_healer", target) : string.Empty,
@@ -93,7 +101,7 @@ public sealed class MechanicTips
         var target = AlertEngine.FirstName(cast.TargetName);
         return cast.Kind switch
         {
-            Archetype.CircleOnCaster => Loc.Get("adv_circle_caster", (int)MathF.Ceiling(cast.Radius + 1f)),
+            Archetype.CircleOnCaster => Loc.Get("adv_circle_caster"),
             Archetype.CircleOnTargetOther => Loc.Get("adv_circle_target_other", target),
             Archetype.CircleOnGround => Loc.Get("adv_circle_ground"),
             Archetype.Line => Loc.Get("adv_line"),

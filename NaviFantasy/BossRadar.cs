@@ -81,6 +81,8 @@ public sealed class BossRadar
     private const float ScanSeconds = 0.1f;
     private const float RaidwideRange = 25f;   // circles this big cannot be dodged: treated as damage to everyone
     private const float PlayerHitbox = 0.5f;
+    private const float BossHpRatio = 15f;       // an enemy with this many times your HP counts as a boss
+    private const float BossGraceSeconds = 6f;   // the boss fight lasts this long after the boss was last seen in combat
 
     private readonly Configuration config;
     private readonly IObjectTable objectTable;
@@ -93,6 +95,8 @@ public sealed class BossRadar
     private readonly List<HostileDot> hostiles = new();
     private readonly HashSet<string> recorded = new();
     private float scanTimer;
+    private float elapsed;
+    private float lastBossSeen = -100f;
 
     public BossRadar(Configuration config, IObjectTable objectTable, IDataManager dataManager, IClientState clientState, IPluginLog log, string logPath)
     {
@@ -108,6 +112,9 @@ public sealed class BossRadar
     public string LogPath => logPath;
 
     public bool HasPlayer { get; private set; }
+
+    /// <summary>True while you are fighting an enemy that looks like a boss (much more HP than you, in combat).</summary>
+    public bool InBossFight { get; private set; }
     public Vector2 PlayerPos { get; private set; }
     public float PlayerY { get; private set; }
     public float PlayerYaw { get; private set; }
@@ -117,6 +124,7 @@ public sealed class BossRadar
 
     public void Update(float dt)
     {
+        elapsed += dt;
         scanTimer += dt;
         if (scanTimer < ScanSeconds)
             return;
@@ -128,12 +136,17 @@ public sealed class BossRadar
         var player = objectTable.LocalPlayer;
         HasPlayer = player != null;
         if (player == null)
+        {
+            InBossFight = false;
             return;
+        }
 
         PlayerPos = new Vector2(player.Position.X, player.Position.Z);
         PlayerY = player.Position.Y;
         PlayerYaw = player.Rotation;
 
+        var bossNow = false;
+        var minBossHp = Math.Max(1u, player.MaxHp) * BossHpRatio;
         var reach = Math.Max(10, config.RadarRangeMeters) + 25f; // a little beyond the radar: big areas start outside it
         foreach (var obj in objectTable)
         {
@@ -146,7 +159,10 @@ public sealed class BossRadar
             if (Vector2.Distance(pos, PlayerPos) > reach)
                 continue;
 
-            hostiles.Add(new HostileDot(pos, npc.IsCasting, npc.Name.TextValue, npc.EntityId, npc.MaxHp, (npc.StatusFlags & StatusFlags.InCombat) != 0));
+            var engaged = (npc.StatusFlags & StatusFlags.InCombat) != 0;
+            hostiles.Add(new HostileDot(pos, npc.IsCasting, npc.Name.TextValue, npc.EntityId, npc.MaxHp, engaged));
+            if (engaged && npc.MaxHp >= minBossHp)
+                bossNow = true;
 
             if (!npc.IsCasting || npc.CastActionType != 1)
                 continue;
@@ -155,6 +171,10 @@ public sealed class BossRadar
             casts.Add(cast);
             Record(cast);
         }
+
+        if (bossNow)
+            lastBossSeen = elapsed;
+        InBossFight = elapsed - lastBossSeen < BossGraceSeconds;
     }
 
     private RadarCast Build(IBattleNpc npc, IPlayerCharacter player)

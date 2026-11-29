@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace NaviFantasy;
 
 public enum AlertKind
@@ -10,6 +12,7 @@ public enum AlertKind
     DangerZone,
     Learning,
     Prediction,
+    Support,
     Fact,
     DailyTasks,
     UnreadMail,
@@ -26,4 +29,4 @@ public enum HudPerch
     PartyMember,
 }
 
-public sealed record Alert(AlertKind Kind, string Text, int Priority, HudPerch Perch, float Duration, string? PerchName = null, bool Urgent = false);
+public sealed record Alert(AlertKind Kind, string Text, int Priority, HudPerch Perch, float Duration, string? PerchName = null, bool Urgent = false, IReadOnlyList<string>? PerchNames = null);

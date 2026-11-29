@@ -123,6 +123,7 @@ public sealed class ConfigWindow : Window
             }
         }
 
+        Toggle("cfg_support", config.SupportMessages, v => config.SupportMessages = v, "support");
         Toggle("cfg_mail", config.RemindMail, v => config.RemindMail = v, "mail");
         Toggle("cfg_water", config.RemindHydration, v => config.RemindHydration = v, "water");
     }
@@ -137,6 +138,17 @@ public sealed class ConfigWindow : Window
 
         ImGui.Separator();
         Toggle("cfg_radar_window", config.RadarWindowVisible, v => config.RadarWindowVisible = v, "radarwindow");
+        Toggle("cfg_radar_onlyboss", config.RadarOnlyInBossFights, v => config.RadarOnlyInBossFights = v, "radaronlyboss");
+        Toggle("cfg_radar_minimap", config.RadarOnMinimap, v => config.RadarOnMinimap = v, "radarminimap");
+        if (config.RadarOnMinimap)
+        {
+            Toggle("cfg_minimap_rotate", config.MinimapRotates, v => config.MinimapRotates = v, "minimaprotate");
+            IntSlider("cfg_minimap_x", config.MinimapOffsetX, -150, 150, "%d px", v => config.MinimapOffsetX = v, "minimapx");
+            IntSlider("cfg_minimap_y", config.MinimapOffsetY, -150, 150, "%d px", v => config.MinimapOffsetY = v, "minimapy");
+            IntSlider("cfg_minimap_size", config.MinimapRadiusPercent, 50, 150, "%d%%", v => config.MinimapRadiusPercent = v, "minimapsize");
+            Toggle("cfg_minimap_guide", config.MinimapShowGuide, v => config.MinimapShowGuide = v, "minimapguide");
+        }
+
         Toggle("cfg_radar_aoe", config.RadarShowAreas, v => config.RadarShowAreas = v, "radararea");
         Toggle("cfg_radar_floor", config.RadarFloorOverlay, v => config.RadarFloorOverlay = v, "radarfloor");
         Toggle("cfg_radar_safe", config.RadarShowSafeSpots, v => config.RadarShowSafeSpots = v, "radarsafe");

@@ -27,10 +27,12 @@ and plays a short "Hey!" sound every 30 seconds, with a speech bubble.
   HP / MP numbers on your HUD to tell you.
 - **In a party (dungeons etc.):**
   - **Tank:** tells you when your allies are taking damage.
-  - **Healer:** tells you which ally needs healing, and flies to that ally's name in the party list.
+  - **Healer:** tells you which ally needs healing and flies to that ally's name in the party list; when several allies
+    need healing at once she names them all and flies next to those names.
   - **DPS:** only your own HP and mana.
 - **Boss fights (own tab in the settings, every part can be switched on or off separately):**
-  - a small **radar** window: you, the enemies, and the attack areas that are coming (north is up);
+  - a small **radar**: you, the enemies, and the attack areas that are coming. It can sit **right on top of the game's
+    minimap** (only during boss fights; you can fine-tune its position and size in the settings) or in its own window;
   - the fairy says **what is coming and how to deal with it**, in one short sentence, by type of attack
     (area around the boss, line in front of it, cone, damage to everyone, heavy hit on one target...);
   - when you are **standing inside** an area we can calculate (circles and lines), she warns you right away and tells
@@ -57,6 +59,7 @@ and plays a short "Hey!" sound every 30 seconds, with a speech bubble.
   still pending. Which roulettes count can be chosen in the settings.
 - **Unread mail:** she tells you when you have unread Moogle letters (best effort: it watches the HUD letter icon).
 - **Eat and drink:** every 1h11 she reminds you that your character does not need food or water, but you do.
+- **When your character goes down** she says a short, kind message (22 different ones, in your language).
 - **PvP:** the fairy is switched off (PvP features will come later).
 - **Languages:** everything she says and shows (messages, settings, commands, curiosities) is available in
   Brazilian Portuguese, English, Japanese, German and French. Pick one in the settings (`/navi`).

@@ -40,6 +40,8 @@ public sealed class Plugin : IDalamudPlugin
 
     private HudPerch perch = HudPerch.None;
     private string? perchName;
+    private IReadOnlyList<string>? perchNames;
+    private MinimapOverlay minimap = null!;
     private float perchRefresh;
     private bool wasPvP;
 
@@ -81,6 +83,7 @@ public sealed class Plugin : IDalamudPlugin
         memory = new BossMemory(configuration, radar, objectTable, condition, clientState, tips, Path.Combine(pluginInterface.ConfigDirectory.FullName, "learned"), log);
         engine = new AlertEngine(configuration, objectTable, partyList, dataManager, condition, facts, clientState, dailies, mailWatcher, radar, tips, memory);
         hud = new HudLocator(gameGui);
+        minimap = new MinimapOverlay(configuration, radar, memory, hud, gameGui);
 
         configWindow = new ConfigWindow(configuration, () => pluginInterface.SavePluginConfig(configuration), dailies, () =>
         {
@@ -116,7 +119,8 @@ public sealed class Plugin : IDalamudPlugin
         var dt = Math.Min(ImGui.GetIO().DeltaTime, 0.05f);
 
         // The radar window is shown when the boss helper and the radar are on (and never in PvP).
-        var radarWanted = configuration.BossHelperEnabled && configuration.RadarWindowVisible && !clientState.IsPvP;
+        var radarWanted = configuration.BossHelperEnabled && configuration.RadarWindowVisible && !clientState.IsPvP
+            && (!configuration.RadarOnlyInBossFights || radar.InBossFight);
         radarWindow.IsOpen = radarWanted;
 
         windowSystem.Draw();
@@ -148,6 +152,9 @@ public sealed class Plugin : IDalamudPlugin
             radar.Update(dt);
             if (configuration.RadarFloorOverlay)
                 radar.DrawFloor(gameGui);
+
+            if (configuration.RadarOnMinimap)
+                minimap.Draw(!configuration.RadarOnlyInBossFights || radar.InBossFight, configuration.MinimapShowGuide);
         }
 
         if (configuration.BossHelperEnabled && configuration.LearningEnabled)
@@ -170,6 +177,7 @@ public sealed class Plugin : IDalamudPlugin
         fairy.Announce(alert.Text, alert.Duration, alert.Perch != HudPerch.None, alert.Urgent);
         perch = alert.Perch;
         perchName = alert.PerchName;
+        perchNames = alert.PerchNames;
         perchRefresh = 0f;
     }
 
@@ -199,9 +207,25 @@ public sealed class Plugin : IDalamudPlugin
         switch (perch)
         {
             case HudPerch.PartyMember:
-                if (perchName != null && hud.TryLocatePartyMember(perchName, out var nameCenter, out var nameSize))
-                    fairy.SetPerch(nameCenter, nameSize, beside: true);
+            {
+                // One name: next to it. Several: next to the middle of those names in the party list.
+                var wanted = perchNames is { Count: > 1 } ? perchNames : (perchName != null ? new[] { perchName } : Array.Empty<string>());
+                var sum = Vector2.Zero;
+                var width = 0f;
+                var found = 0;
+                foreach (var name in wanted)
+                {
+                    if (!hud.TryLocatePartyMember(name, out var nameCenter, out var nameSize))
+                        continue;
+                    sum += nameCenter;
+                    width = MathF.Max(width, nameSize.X);
+                    found++;
+                }
+
+                if (found > 0)
+                    fairy.SetPerch(sum / found, new Vector2(width, 0f), beside: true);
                 break;
+            }
 
             case HudPerch.Hp:
             case HudPerch.Mp:
@@ -295,10 +319,12 @@ public sealed class Plugin : IDalamudPlugin
         Say(Loc.Get("status_daily", pendingDailies.Count == 0 ? Loc.Get("none_word") : string.Join(", ", pendingDailies)));
 
         var use = engine.CurrentTerritoryUse();
-        Say(Loc.Get("status_area", use == uint.MaxValue ? "?" : use.ToString(), YesNo(engine.IsInSafeArea()), (engine.SafeSeconds / 60f).ToString("0.0")));
+        Say(Loc.Get("status_area", use == uint.MaxValue ? "?" : use.ToString(), YesNo(engine.IsInSafeArea())));
+        Say(Loc.Get("status_timer", (engine.SafeSeconds / 60f).ToString("0.0")));
 
         var pvp = clientState.IsPvP ? Loc.Get("pvp_on") : Loc.Get("no");
-        Say(Loc.Get("status_vitals", player.CurrentHp, player.MaxHp, player.CurrentMp, player.MaxMp, partyList.Length, pvp, YesNo(condition[ConditionFlag.InCombat])));
+        Say(Loc.Get("status_vitals", player.CurrentHp, player.MaxHp, player.CurrentMp, player.MaxMp));
+        Say(Loc.Get("status_group", partyList.Length, pvp, YesNo(condition[ConditionFlag.InCombat])));
     }
 
     private void PrintRoulettes()
@@ -364,16 +390,15 @@ public sealed class Plugin : IDalamudPlugin
         }
 
         // For the healer test, point at a real party member (so you can see her fly to the party list).
-        string? ally = null;
+        var allies = new List<string>();
         foreach (var member in partyList)
         {
             var name = member.Name.TextValue;
-            if (name != me.FullName)
-            {
-                ally = name;
-                break;
-            }
+            if (name != me.FullName && allies.Count < 3)
+                allies.Add(name);
         }
+
+        var ally = allies.Count > 0 ? allies[0] : null;
 
         var samplePending = engine.PendingDailies();
         if (samplePending.Count == 0)
@@ -383,6 +408,7 @@ public sealed class Plugin : IDalamudPlugin
         {
             "hp" => new Alert(AlertKind.Test, Loc.Get("hp_low", me.FirstName), 70, HudPerch.Hp, 4.5f),
             "mp" => new Alert(AlertKind.Test, Loc.Get("mp_low", me.FirstName), 40, HudPerch.Mp, 4.5f),
+            "heal" when allies.Count > 1 => new Alert(AlertKind.Test, Loc.Get("ally_heal_many", AlertEngine.JoinNames(allies)), 62, HudPerch.PartyMember, 4f, allies[0], false, allies),
             "heal" => new Alert(
                 AlertKind.Test,
                 Loc.Get("ally_heal", ally != null ? AlertEngine.FirstName(ally) : "Fulano"),
@@ -390,6 +416,7 @@ public sealed class Plugin : IDalamudPlugin
                 ally != null ? HudPerch.PartyMember : HudPerch.None,
                 3.5f,
                 ally),
+            "support" => engine.MakeSupportAlert(me.FirstName),
             "tank" => new Alert(AlertKind.Test, Loc.Get("allies_hurt", me.FirstName), 50, HudPerch.None, 4f),
             "boss" => new Alert(AlertKind.Test, Loc.Get("boss_cast_tip", "Boss", "Devastating Blow", Loc.Get("tip_line")), 80, HudPerch.None, 5f),
             "danger" => new Alert(AlertKind.Test, Loc.Get("danger_now", me.FirstName, Loc.Get("adv_line")), 100, HudPerch.None, 4f, null, true),

@@ -38,6 +38,13 @@ public class Configuration : IPluginConfiguration
     public bool RadarShowAreas { get; set; } = true;
     public bool RadarFloorOverlay { get; set; } = false;
     public bool RadarShowSafeSpots { get; set; } = true;   // green marks: where you were safe last time
+    public bool RadarOnMinimap { get; set; } = true;       // draw the radar on top of the game's minimap
+    public bool RadarOnlyInBossFights { get; set; } = true;
+    public bool MinimapRotates { get; set; } = true;       // the game's minimap turns with the camera
+    public int MinimapOffsetX { get; set; } = 0;           // fine adjustment, in pixels
+    public int MinimapOffsetY { get; set; } = 0;
+    public int MinimapRadiusPercent { get; set; } = 100;
+    public bool MinimapShowGuide { get; set; } = false;    // a ring that shows where the radar sits (to line it up)
     public int RadarRangeMeters { get; set; } = 30;
     public int RadarSizePixels { get; set; } = 220;
     public bool AlertUpcoming { get; set; } = true;
@@ -46,6 +53,9 @@ public class Configuration : IPluginConfiguration
     public bool AlertBusters { get; set; } = true;
     public bool LearningEnabled { get; set; } = true;       // the fairy learns each boss from the fights
     public bool LearnedPredictions { get; set; } = true;    // ...and announces attacks before they start
+
+    /// <summary>Short kind messages when your character goes down.</summary>
+    public bool SupportMessages { get; set; } = true;
 
     /// <summary>Every 1h11 she reminds you to eat and drink.</summary>
     public bool RemindHydration { get; set; } = true;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.ClientState.Objects.Enums;
@@ -80,6 +81,11 @@ public sealed class AlertEngine
     private uint cachedUse = uint.MaxValue;
     private float safeSeconds;
     private float clock;
+    private bool wasAlive = true;
+    private bool supportPending;
+    private float deadSeconds;
+    private readonly List<int> supportBag = new();
+    private const int SupportCount = 22;
     private float tickTimer;
     private float activeUntil;
     private int activePriority;
@@ -150,11 +156,33 @@ public sealed class AlertEngine
         tickTimer = 0f;
 
         var player = objectTable.LocalPlayer;
+        if (player != null)
+        {
+            var alive = player.CurrentHp > 0;
+            if (!alive && wasAlive)
+            {
+                supportPending = config.SupportMessages;
+                deadSeconds = 0f;
+            }
+
+            if (!alive)
+                deadSeconds += elapsed;
+            wasAlive = alive;
+        }
+
         if (player == null || player.CurrentHp == 0)
         {
             casts.Clear();
+            if (player != null && supportPending && deadSeconds >= 1.5f)
+            {
+                supportPending = false;
+                return MakeSupportAlert(FirstName(player.Name.TextValue));
+            }
+
             return null;
         }
+
+        supportPending = false;
 
         if (!TryGetProfile(out var me))
             return null;
@@ -383,9 +411,7 @@ public sealed class AlertEngine
 
     private void AddHealerAlert(PlayerProfile me, List<Candidate> list)
     {
-        string? worstName = null;
-        var worstPct = 101f;
-
+        var needing = new List<(string Name, float Pct)>();
         foreach (var member in partyList)
         {
             var name = member.Name.TextValue;
@@ -393,18 +419,61 @@ public sealed class AlertEngine
                 continue;
 
             var pct = 100f * member.CurrentHP / member.MaxHP;
-            if (pct < worstPct)
+            if (pct < config.AllyHealPercent)
+                needing.Add((name, pct));
+        }
+
+        if (needing.Count == 0)
+            return;
+
+        needing.Sort((x, y) => x.Pct.CompareTo(y.Pct)); // the one in the worst shape first
+        var names = needing.Select(n => n.Name).ToList();
+
+        if (names.Count == 1)
+        {
+            var text = Loc.Get("ally_heal", FirstName(names[0]));
+            list.Add(new Candidate(new Alert(AlertKind.AllyNeedsHeal, text, 60, HudPerch.PartyMember, 3.5f, names[0]), 8f, null));
+        }
+        else
+        {
+            // More than one ally needs healing: she names them and flies to the party list, next to those names.
+            var text = Loc.Get("ally_heal_many", JoinNames(names));
+            list.Add(new Candidate(new Alert(AlertKind.AllyNeedsHeal, text, 62, HudPerch.PartyMember, 4f, names[0], false, names.Take(4).ToList()), 8f, null));
+        }
+    }
+
+    /// <summary>"Rin", "Rin and Anima", "Rin, Anima and Karma", "Rin, Anima, Karma and 2 more" (first names, in the chosen language).</summary>
+    public static string JoinNames(IReadOnlyList<string> fullNames)
+    {
+        var firsts = fullNames.Select(FirstName).ToList();
+        var shown = firsts.Take(3).ToList();
+        var separator = Loc.Get("list_sep");
+
+        if (firsts.Count > 3)
+            return string.Join(separator, shown) + Loc.Get("and_more", firsts.Count - 3);
+        if (shown.Count == 1)
+            return shown[0];
+        return string.Join(separator, shown.Take(shown.Count - 1)) + Loc.Get("list_and") + shown[^1];
+    }
+
+    /// <summary>A short kind message for when the character goes down (a different one each time, none repeats until all were used).</summary>
+    public Alert MakeSupportAlert(string firstName)
+    {
+        if (supportBag.Count == 0)
+        {
+            for (var i = 1; i <= SupportCount; i++)
+                supportBag.Add(i);
+
+            for (var i = supportBag.Count - 1; i > 0; i--) // shuffle
             {
-                worstPct = pct;
-                worstName = name;
+                var j = Random.Shared.Next(i + 1);
+                (supportBag[i], supportBag[j]) = (supportBag[j], supportBag[i]);
             }
         }
 
-        if (worstName != null && worstPct < config.AllyHealPercent)
-        {
-            var text = Loc.Get("ally_heal", FirstName(worstName));
-            list.Add(new Candidate(new Alert(AlertKind.AllyNeedsHeal, text, 60, HudPerch.PartyMember, 3.5f, worstName), 8f, null));
-        }
+        var number = supportBag[^1];
+        supportBag.RemoveAt(supportBag.Count - 1);
+        return new Alert(AlertKind.Support, Loc.Get($"support_{number:00}", firstName), 95, HudPerch.None, 4.5f);
     }
 
     // ---------------------------------------------------------------- tank: allies are taking damage
@@ -517,11 +586,14 @@ public sealed class AlertEngine
                 var tip = tips.Upcoming(cast, me);
                 if (config.LearningEnabled)
                 {
-                    // What she learned from earlier fights ("this one hurt you before", "last time you stood behind the boss").
-                    var extra = memory.Extra(cast);
-                    if (extra.Length > 0)
-                        tip = tip.Length + extra.Length > 150 ? extra : (tip + " " + extra).Trim(); // keep it short enough to read
+                    // What worked last time is more useful than the general tip; a short note ("this one hurt you before") may follow.
+                    var (note, advice) = memory.Extra(cast);
+                    var sentence = advice.Length > 0 ? advice : tip;
+                    if (note.Length > 0 && sentence.Length + note.Length < 90)
+                        sentence = (sentence + " " + note).Trim();
+                    tip = sentence;
                 }
+
                 var text = string.IsNullOrEmpty(tip)
                     ? Loc.Get("boss_cast", cast.CasterName, actionName)
                     : Loc.Get("boss_cast_tip", cast.CasterName, actionName, tip);

@@ -42,6 +42,8 @@ public static class Loc
         _ => "en",
     };
 
+    public static bool Has(string key) => Table.ContainsKey(key);
+
     public static string Get(string key, params object[] args)
     {
         if (!Table.TryGetValue(key, out var forms))
@@ -216,11 +218,11 @@ public static class Loc
         // ------------------------------------------------------------------ chat commands
         ["cmd_help"] = new[]
         {
-            "Navi Fantasy: /navi (configurações), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water>, /navi roulettes, /navi mail, /navi radar, /navi record",
-            "Navi Fantasy: /navi (settings), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water>, /navi roulettes, /navi mail, /navi radar, /navi record",
-            "Navi Fantasy: /navi（設定）、/navi status、/navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water>、/navi roulettes、/navi mail、/navi radar、/navi record",
-            "Navi Fantasy: /navi (Einstellungen), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water>, /navi roulettes, /navi mail, /navi radar, /navi record",
-            "Navi Fantasy : /navi (paramètres), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water>, /navi roulettes, /navi mail, /navi radar, /navi record",
+            "Navi Fantasy: /navi (configurações), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi radar, /navi record",
+            "Navi Fantasy: /navi (settings), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi radar, /navi record",
+            "Navi Fantasy: /navi（設定）、/navi status、/navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>、/navi roulettes、/navi mail、/navi radar、/navi record",
+            "Navi Fantasy: /navi (Einstellungen), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi radar, /navi record",
+            "Navi Fantasy : /navi (paramètres), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi radar, /navi record",
         },
         ["cmd_fact_help"] = new[]
         {
@@ -232,19 +234,19 @@ public static class Loc
         },
         ["cmd_usage"] = new[]
         {
-            "Comandos: /navi (configurações), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water>, /navi roulettes, /navi mail, /navi radar, /navi record, /ykff14",
-            "Commands: /navi (settings), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water>, /navi roulettes, /navi mail, /navi radar, /navi record, /ykff14",
-            "コマンド: /navi（設定）、/navi status、/navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water>、/navi roulettes、/navi mail、/navi radar、/navi record、/ykff14",
-            "Befehle: /navi (Einstellungen), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water>, /navi roulettes, /navi mail, /navi radar, /navi record, /ykff14",
-            "Commandes : /navi (paramètres), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water>, /navi roulettes, /navi mail, /navi radar, /navi record, /ykff14",
+            "Comandos: /navi (configurações), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi radar, /navi record, /ykff14",
+            "Commands: /navi (settings), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi radar, /navi record, /ykff14",
+            "コマンド: /navi（設定）、/navi status、/navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>、/navi roulettes、/navi mail、/navi radar、/navi record、/ykff14",
+            "Befehle: /navi (Einstellungen), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi radar, /navi record, /ykff14",
+            "Commandes : /navi (paramètres), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi radar, /navi record, /ykff14",
         },
         ["test_usage"] = new[]
         {
-            "Use: /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water>",
-            "Usage: /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water>",
-            "使い方: /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water>",
-            "Verwendung: /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water>",
-            "Utilisation : /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water>",
+            "Use: /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>",
+            "Usage: /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>",
+            "使い方: /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>",
+            "Verwendung: /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>",
+            "Utilisation : /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>",
         },
         ["pvp_off"] = new[]
         {
@@ -299,14 +301,6 @@ public static class Loc
             "Roulettes quotidiennes en attente : {0}",
         },
         ["none_word"] = new[] { "nenhuma", "none", "なし", "keine", "aucune" },
-        ["status_area"] = new[]
-        {
-            "Território: tipo {0} | zona segura: {1} | contador de curiosidade: {2}/60 min",
-            "Territory: type {0} | safe area: {1} | fun fact timer: {2}/60 min",
-            "エリア: タイプ{0} | 安全地帯: {1} | 豆知識タイマー: {2}/60分",
-            "Gebiet: Typ {0} | sichere Zone: {1} | Kuriositäten-Timer: {2}/60 Min.",
-            "Zone : type {0} | zone sûre : {1} | minuteur d'anecdote : {2}/60 min",
-        },
         ["yes"] = new[] { "sim", "yes", "はい", "ja", "oui" },
         ["no"] = new[] { "não", "no", "いいえ", "nein", "non" },
         ["pvp_on"] = new[]
@@ -316,14 +310,6 @@ public static class Loc
             "はい（妖精は無効）",
             "ja (Fee deaktiviert)",
             "oui (fée désactivée)",
-        },
-        ["status_vitals"] = new[]
-        {
-            "HP {0}/{1} | MP {2}/{3} | grupo: {4} | PvP: {5} | em combate: {6}",
-            "HP {0}/{1} | MP {2}/{3} | party: {4} | PvP: {5} | in combat: {6}",
-            "HP {0}/{1} | MP {2}/{3} | パーティ: {4} | PvP: {5} | 戦闘中: {6}",
-            "LP {0}/{1} | MP {2}/{3} | Gruppe: {4} | PvP: {5} | im Kampf: {6}",
-            "PV {0}/{1} | PM {2}/{3} | groupe : {4} | PvP : {5} | en combat : {6}",
         },
         ["roulettes_fail"] = new[]
         {
@@ -356,14 +342,6 @@ public static class Loc
         },
 
         // ------------------------------------------------------------------ boss helper: messages
-        ["boss_cast_tip"] = new[]
-        {
-            "{0} está preparando {1}! {2}",
-            "{0} is preparing {1}! {2}",
-            "{0}が{1}を準備しているよ！{2}",
-            "{0} bereitet {1} vor! {2}",
-            "{0} prépare {1} ! {2}",
-        },
         ["danger_now"] = new[]
         {
             "{0}, saia daí! {1}",
@@ -371,22 +349,6 @@ public static class Loc
             "{0}、そこから出て！{1}",
             "{0}, raus da! {1}",
             "{0}, sors de là ! {1}",
-        },
-        ["tip_circle_caster"] = new[]
-        {
-            "Afaste-se do chefe: a área em volta dele será atingida.",
-            "Move away from the boss: the area around it will be hit.",
-            "ボスから離れて。周囲が攻撃されるよ。",
-            "Geh weg vom Boss: Der Bereich um ihn herum wird getroffen.",
-            "Éloigne-toi du boss : la zone autour de lui sera touchée.",
-        },
-        ["adv_circle_caster"] = new[]
-        {
-            "Afaste-se do chefe, pelo menos {0} m.",
-            "Move away from the boss, at least {0} m.",
-            "ボスから{0}m以上離れて！",
-            "Geh mindestens {0} m vom Boss weg!",
-            "Éloigne-toi du boss d'au moins {0} m !",
         },
         ["tip_circle_target_me"] = new[]
         {
@@ -412,14 +374,6 @@ public static class Loc
             "Geh weg von {0}!",
             "Éloigne-toi de {0} !",
         },
-        ["tip_line"] = new[]
-        {
-            "Linha à frente do chefe: saia da frente dele, vá para o lado.",
-            "A line in front of the boss: leave its front and step to the side.",
-            "ボスの正面に直線攻撃。正面を外れて横に動いて。",
-            "Linie vor dem Boss: Verlasse die Vorderseite und geh zur Seite.",
-            "Ligne devant le boss : quitte sa face et déplace-toi sur le côté.",
-        },
         ["adv_line"] = new[]
         {
             "Saia da frente do chefe: vá para o lado!",
@@ -427,14 +381,6 @@ public static class Loc
             "ボスの正面から外れて、横へ！",
             "Raus aus der Front des Bosses: Geh zur Seite!",
             "Quitte la face du boss : déplace-toi sur le côté !",
-        },
-        ["tip_cone"] = new[]
-        {
-            "Ataque em leque na frente do chefe: fique atrás ou ao lado dele.",
-            "A cone attack in front of the boss: stay behind or beside it.",
-            "ボスの前方に扇状の攻撃。後ろか横にいて。",
-            "Kegelangriff vor dem Boss: Bleib hinter oder neben ihm.",
-            "Attaque en cône devant le boss : reste derrière ou sur le côté.",
         },
         ["tip_raidwide_healer"] = new[]
         {
@@ -612,22 +558,6 @@ public static class Loc
             "Ich erinnere mich an {0}! Jetzt kann ich dich warnen, was als Nächstes kommt.",
             "Je me souviens de {0} ! Maintenant je peux t'avertir de ce qui arrive ensuite.",
         },
-        ["pred_sure"] = new[]
-        {
-            "Em uns {0} s vem {1}. {2}",
-            "In about {0} s: {1}. {2}",
-            "約{0}秒後に{1}が来るよ。{2}",
-            "In etwa {0} s kommt {1}. {2}",
-            "Dans environ {0} s : {1}. {2}",
-        },
-        ["pred_maybe"] = new[]
-        {
-            "Se bem me lembro, em uns {0} s vem {1}. {2}",
-            "If I remember right, in about {0} s: {1}. {2}",
-            "たしか約{0}秒後に{1}が来るはず。{2}",
-            "Wenn ich mich recht erinnere, kommt in etwa {0} s {1}. {2}",
-            "Si je me souviens bien, dans environ {0} s : {1}. {2}",
-        },
         ["tip_buster_pred_healer"] = new[]
         {
             "Golpe forte em um alvo: prepare a cura.",
@@ -750,30 +680,6 @@ public static class Loc
             "Letztes Mal hat es geholfen, hinter oder neben dem Boss zu bleiben.",
             "La dernière fois, rester derrière ou sur le côté du boss a fonctionné.",
         },
-        ["learn_far"] = new[]
-        {
-            "Da última vez, ficar a mais de {0} m do chefe funcionou.",
-            "Last time, staying more than {0} m from the boss worked.",
-            "前回はボスから{0}m以上離れていてうまくいったよ。",
-            "Letztes Mal hat es geholfen, mehr als {0} m vom Boss entfernt zu bleiben.",
-            "La dernière fois, rester à plus de {0} m du boss a fonctionné.",
-        },
-        ["learn_near"] = new[]
-        {
-            "Da última vez, ficar a menos de {0} m do chefe funcionou.",
-            "Last time, staying within {0} m of the boss worked.",
-            "前回はボスから{0}m以内にいてうまくいったよ。",
-            "Letztes Mal hat es geholfen, innerhalb von {0} m vom Boss zu bleiben.",
-            "La dernière fois, rester à moins de {0} m du boss a fonctionné.",
-        },
-        ["learn_spot"] = new[]
-        {
-            "Da última vez você ficou {0}, a uns {1} m, e não tomou dano.",
-            "Last time you stood {0}, about {1} m away, and took no damage.",
-            "前回は{0}、約{1}mの位置にいて、ダメージを受けなかったよ。",
-            "Letztes Mal standest du {0}, etwa {1} m entfernt, und hast keinen Schaden genommen.",
-            "La dernière fois, tu étais {0}, à environ {1} m, et tu n'as pas pris de dégâts.",
-        },
         ["sector_front"] = new[] { "na frente do chefe", "in front of the boss", "ボスの正面", "vor dem Boss", "devant le boss" },
         ["sector_behind"] = new[] { "atrás do chefe", "behind the boss", "ボスの後ろ", "hinter dem Boss", "derrière le boss" },
         ["sector_side"] = new[] { "ao lado do chefe", "beside the boss", "ボスの横", "neben dem Boss", "à côté du boss" },
@@ -784,6 +690,430 @@ public static class Loc
             "前回無事だった場所をレーダーに表示",
             "Im Radar zeigen, wo du letztes Mal sicher warst",
             "Afficher sur le radar où tu étais en sécurité la dernière fois",
+        },
+        ["boss_cast_tip"] = new[]
+        {
+            "{1} vem aí! {2}",
+            "{1} incoming! {2}",
+            "{1}が来るよ！{2}",
+            "{1} kommt! {2}",
+            "{1} arrive ! {2}",
+        },
+        ["adv_circle_caster"] = new[]
+        {
+            "Afaste-se do chefe agora!",
+            "Get away from the boss now!",
+            "今すぐボスから離れて！",
+            "Geh sofort weg vom Boss!",
+            "Éloigne-toi du boss tout de suite !",
+        },
+        ["tip_circle_caster"] = new[]
+        {
+            "Área em volta do chefe: saia de perto dele.",
+            "Area around the boss: get away from it.",
+            "ボスの周囲に範囲攻撃。ボスから離れて。",
+            "Bereich um den Boss: Geh weg von ihm.",
+            "Zone autour du boss : éloigne-toi de lui.",
+        },
+        ["tip_circle_caster_h"] = new[]
+        {
+            "Área em volta do chefe: fique longe dele para curar em segurança.",
+            "Area around the boss: stay away from it so you can heal safely.",
+            "ボスの周囲に範囲攻撃。離れて、安全な場所から回復して。",
+            "Bereich um den Boss: Halte Abstand und heile aus sicherer Entfernung.",
+            "Zone autour du boss : reste à distance et soigne en sécurité.",
+        },
+        ["tip_circle_caster_t"] = new[]
+        {
+            "Área em volta do chefe: use uma defesa se não puder sair.",
+            "Area around the boss: use a defensive if you can't step out.",
+            "ボスの周囲に範囲攻撃。離れられないなら防御を使って。",
+            "Bereich um den Boss: Nutze eine Verteidigung, wenn du nicht rauskommst.",
+            "Zone autour du boss : utilise une défense si tu ne peux pas sortir.",
+        },
+        ["tip_line"] = new[]
+        {
+            "Linha na frente do chefe: saia da frente, vá para o lado.",
+            "A line in front of the boss: get out of its front and step aside.",
+            "ボスの正面に直線攻撃。正面から外れて、横へ。",
+            "Linie vor dem Boss: Raus aus der Front, geh zur Seite.",
+            "Ligne devant le boss : quitte sa face et va sur le côté.",
+        },
+        ["tip_line_h"] = new[]
+        {
+            "Linha na frente do chefe: saia da frente e cure de lado.",
+            "A line in front of the boss: leave its front and heal from the side.",
+            "ボスの正面に直線攻撃。正面を外れて、横から回復して。",
+            "Linie vor dem Boss: Verlasse die Front und heile von der Seite.",
+            "Ligne devant le boss : quitte sa face et soigne depuis le côté.",
+        },
+        ["tip_line_t"] = new[]
+        {
+            "Linha na frente do chefe: gire ele para longe do grupo.",
+            "A line in front of the boss: turn it away from the group.",
+            "ボスの正面に直線攻撃。ボスをパーティーから外へ向けて。",
+            "Linie vor dem Boss: Dreh ihn von der Gruppe weg.",
+            "Ligne devant le boss : oriente-le loin du groupe.",
+        },
+        ["tip_cone"] = new[]
+        {
+            "Leque na frente do chefe: fique atrás ou ao lado dele.",
+            "A cone in front of the boss: stay behind or beside it.",
+            "ボスの前方に扇状の攻撃。後ろか横にいて。",
+            "Kegel vor dem Boss: Bleib hinter oder neben ihm.",
+            "Cône devant le boss : reste derrière ou sur le côté.",
+        },
+        ["tip_cone_h"] = new[]
+        {
+            "Leque na frente do chefe: fique atrás ou de lado e cure de lá.",
+            "A cone in front of the boss: stay behind or beside it and heal from there.",
+            "ボスの前方に扇状の攻撃。後ろか横から回復して。",
+            "Kegel vor dem Boss: Bleib hinter oder neben ihm und heile von dort.",
+            "Cône devant le boss : reste derrière ou sur le côté et soigne de là.",
+        },
+        ["tip_cone_t"] = new[]
+        {
+            "Leque na frente do chefe: vire ele para longe do grupo.",
+            "A cone in front of the boss: turn it away from the group.",
+            "ボスの前方に扇状の攻撃。ボスをパーティーから外へ向けて。",
+            "Kegel vor dem Boss: Dreh ihn von der Gruppe weg.",
+            "Cône devant le boss : oriente-le loin du groupe.",
+        },
+        ["learn_far"] = new[]
+        {
+            "Da última vez, ficar bem longe do chefe funcionou.",
+            "Last time, staying well away from the boss worked.",
+            "前回はボスからしっかり離れていてうまくいったよ。",
+            "Letztes Mal hat es geholfen, weit weg vom Boss zu bleiben.",
+            "La dernière fois, rester bien loin du boss a fonctionné.",
+        },
+        ["learn_near"] = new[]
+        {
+            "Da última vez, ficar colado no chefe funcionou.",
+            "Last time, staying right next to the boss worked.",
+            "前回はボスのすぐそばにいてうまくいったよ。",
+            "Letztes Mal hat es geholfen, direkt am Boss zu bleiben.",
+            "La dernière fois, rester collé au boss a fonctionné.",
+        },
+        ["learn_spot"] = new[]
+        {
+            "Da última vez você ficou {0} e não tomou dano.",
+            "Last time you stood {0} and took no damage.",
+            "前回は{0}にいて、ダメージを受けなかったよ。",
+            "Letztes Mal standest du {0} und hast keinen Schaden genommen.",
+            "La dernière fois, tu étais {0} et tu n'as pas pris de dégâts.",
+        },
+        ["pred_sure"] = new[]
+        {
+            "Vem aí: {1}! {2}",
+            "Coming up: {1}! {2}",
+            "もうすぐ{1}が来るよ！{2}",
+            "Gleich kommt {1}! {2}",
+            "{1} arrive bientôt ! {2}",
+        },
+        ["pred_maybe"] = new[]
+        {
+            "Se bem me lembro, vem {1} em breve. {2}",
+            "If I remember right, {1} is coming. {2}",
+            "たしか、そろそろ{1}が来るはず。{2}",
+            "Wenn ich mich recht erinnere, kommt bald {1}. {2}",
+            "Si je me souviens bien, {1} arrive bientôt. {2}",
+        },
+        ["status_area"] = new[]
+        {
+            "Território: tipo {0} | zona segura: {1}",
+            "Territory: type {0} | safe area: {1}",
+            "エリア: タイプ{0} | 安全地帯: {1}",
+            "Gebiet: Typ {0} | sichere Zone: {1}",
+            "Zone : type {0} | zone sûre : {1}",
+        },
+        ["status_timer"] = new[]
+        {
+            "Contador de curiosidade: {0}/60 min",
+            "Fun fact timer: {0}/60 min",
+            "豆知識タイマー: {0}/60分",
+            "Kuriositäten-Timer: {0}/60 Min.",
+            "Minuteur d'anecdote : {0}/60 min",
+        },
+        ["status_vitals"] = new[]
+        {
+            "HP {0}/{1} | MP {2}/{3}",
+            "HP {0}/{1} | MP {2}/{3}",
+            "HP {0}/{1} | MP {2}/{3}",
+            "LP {0}/{1} | MP {2}/{3}",
+            "PV {0}/{1} | PM {2}/{3}",
+        },
+        ["status_group"] = new[]
+        {
+            "Grupo: {0} | PvP: {1} | em combate: {2}",
+            "Party: {0} | PvP: {1} | in combat: {2}",
+            "パーティ: {0} | PvP: {1} | 戦闘中: {2}",
+            "Gruppe: {0} | PvP: {1} | im Kampf: {2}",
+            "Groupe : {0} | PvP : {1} | en combat : {2}",
+        },
+        ["cfg_radar_minimap"] = new[]
+        {
+            "Mostrar o radar sobre o minimapa do jogo",
+            "Show the radar on top of the game's minimap",
+            "ゲームのミニマップ上にレーダーを表示",
+            "Radar auf der Minimap des Spiels anzeigen",
+            "Afficher le radar sur la minicarte du jeu",
+        },
+        ["cfg_radar_onlyboss"] = new[]
+        {
+            "Mostrar o radar só em lutas contra chefes",
+            "Show the radar only in boss fights",
+            "ボス戦のときだけレーダーを表示",
+            "Radar nur in Bosskämpfen anzeigen",
+            "Afficher le radar seulement pendant les combats de boss",
+        },
+        ["cfg_minimap_rotate"] = new[]
+        {
+            "O minimapa gira com a câmera",
+            "The minimap rotates with the camera",
+            "ミニマップはカメラと一緒に回転する",
+            "Die Minimap dreht sich mit der Kamera",
+            "La minicarte tourne avec la caméra",
+        },
+        ["cfg_minimap_x"] = new[]
+        {
+            "Radar no minimapa: ajuste horizontal",
+            "Minimap radar: horizontal adjustment",
+            "ミニマップのレーダー：横位置の調整",
+            "Minimap-Radar: horizontale Anpassung",
+            "Radar sur la minicarte : réglage horizontal",
+        },
+        ["cfg_minimap_y"] = new[]
+        {
+            "Radar no minimapa: ajuste vertical",
+            "Minimap radar: vertical adjustment",
+            "ミニマップのレーダー：縦位置の調整",
+            "Minimap-Radar: vertikale Anpassung",
+            "Radar sur la minicarte : réglage vertical",
+        },
+        ["cfg_minimap_size"] = new[]
+        {
+            "Radar no minimapa: tamanho (%)",
+            "Minimap radar: size (%)",
+            "ミニマップのレーダー：サイズ（%）",
+            "Minimap-Radar: Größe (%)",
+            "Radar sur la minicarte : taille (%)",
+        },
+        ["cfg_minimap_guide"] = new[]
+        {
+            "Mostrar um guia para alinhar com o minimapa",
+            "Show a guide to line it up with the minimap",
+            "ミニマップに合わせるためのガイドを表示",
+            "Hilfslinie zum Ausrichten an der Minimap anzeigen",
+            "Afficher un guide pour aligner sur la minicarte",
+        },
+        ["ally_heal_many"] = new[]
+        {
+            "{0} precisam de cura!",
+            "{0} need healing!",
+            "{0}に回復が必要だよ！",
+            "{0} brauchen Heilung!",
+            "{0} ont besoin de soins !",
+        },
+        ["list_sep"] = new[]
+        {
+            ", ",
+            ", ",
+            "、",
+            ", ",
+            ", ",
+        },
+        ["list_and"] = new[]
+        {
+            " e ",
+            " and ",
+            "と",
+            " und ",
+            " et ",
+        },
+        ["cfg_support"] = new[]
+        {
+            "Mensagens de apoio quando meu personagem cair",
+            "Supportive messages when my character goes down",
+            "キャラクターが倒れたときに励ましのメッセージを出す",
+            "Aufmunternde Nachrichten, wenn mein Charakter fällt",
+            "Messages d'encouragement quand mon personnage tombe",
+        },
+        ["support_01"] = new[]
+        {
+            "Tudo bem, {0}. Isso acontece com todo mundo.",
+            "It's okay, {0}. It happens to everyone.",
+            "大丈夫だよ、{0}。誰にでもあることだから。",
+            "Alles gut, {0}. Das passiert jedem.",
+            "Ça va aller, {0}. Ça arrive à tout le monde.",
+        },
+        ["support_02"] = new[]
+        {
+            "Respira fundo. A gente tenta de novo.",
+            "Take a deep breath. We'll try again.",
+            "深呼吸しよう。もう一回やってみよう。",
+            "Atme tief durch. Wir versuchen es noch mal.",
+            "Respire à fond. On réessaie.",
+        },
+        ["support_03"] = new[]
+        {
+            "Você está indo bem, mesmo caindo.",
+            "You're doing well, even when you fall.",
+            "倒れても、ちゃんとできているよ。",
+            "Du machst das gut, auch wenn du fällst.",
+            "Tu t'en sors bien, même quand tu tombes.",
+        },
+        ["support_04"] = new[]
+        {
+            "Cair faz parte de aprender a luta.",
+            "Falling is part of learning the fight.",
+            "倒れるのも、戦いを覚える大事な一部だよ。",
+            "Hinfallen gehört zum Lernen des Kampfes.",
+            "Tomber fait partie de l'apprentissage du combat.",
+        },
+        ["support_05"] = new[]
+        {
+            "Sem pressa. Eu espero você.",
+            "No rush. I'll wait for you.",
+            "急がなくていいよ。待ってるからね。",
+            "Keine Eile. Ich warte auf dich.",
+            "Pas de pression. Je t'attends.",
+        },
+        ["support_06"] = new[]
+        {
+            "Cada tentativa te ensina algo novo.",
+            "Every try teaches you something new.",
+            "挑戦するたびに、新しいことがわかるよ。",
+            "Jeder Versuch lehrt dich etwas Neues.",
+            "Chaque essai t'apprend quelque chose de nouveau.",
+        },
+        ["support_07"] = new[]
+        {
+            "Não foi culpa sua, {0}.",
+            "It wasn't your fault, {0}.",
+            "{0}のせいじゃないよ。",
+            "Es war nicht deine Schuld, {0}.",
+            "Ce n'est pas ta faute, {0}.",
+        },
+        ["support_08"] = new[]
+        {
+            "Quando quiser, a gente volta.",
+            "Whenever you want, we go back.",
+            "準備ができたら、また行こうね。",
+            "Wann immer du willst, gehen wir zurück.",
+            "Quand tu veux, on y retourne.",
+        },
+        ["support_09"] = new[]
+        {
+            "Eu continuo aqui com você, {0}.",
+            "I'm still here with you, {0}.",
+            "{0}、わたしはずっとここにいるよ。",
+            "Ich bin immer noch bei dir, {0}.",
+            "Je suis toujours là avec toi, {0}.",
+        },
+        ["support_10"] = new[]
+        {
+            "Uma pausa curta também ajuda.",
+            "A short break helps too.",
+            "ちょっと休むのもいいよ。",
+            "Eine kurze Pause hilft auch.",
+            "Une petite pause aide aussi.",
+        },
+        ["support_11"] = new[]
+        {
+            "Você já chegou longe. Vamos mais uma vez.",
+            "You've come this far. Let's go once more.",
+            "ここまで来られたんだよ。もう一回行こう。",
+            "Du bist schon so weit gekommen. Noch einmal!",
+            "Tu as déjà fait tout ce chemin. Encore une fois !",
+        },
+        ["support_12"] = new[]
+        {
+            "Ei, {0}, você é mais forte do que pensa.",
+            "Hey {0}, you're stronger than you think.",
+            "ねえ{0}、思っているよりずっと強いよ。",
+            "Hey {0}, du bist stärker, als du denkst.",
+            "Tu as plus de force que tu ne le crois, {0}.",
+        },
+        ["support_13"] = new[]
+        {
+            "Errar é normal. Eu também erro!",
+            "Mistakes are normal. I make them too!",
+            "失敗は普通だよ。わたしもするもん！",
+            "Fehler sind normal. Ich mache sie auch!",
+            "Se tromper est normal. Moi aussi, ça m'arrive !",
+        },
+        ["support_14"] = new[]
+        {
+            "Beba uma água e volte com calma.",
+            "Have some water and come back calmly.",
+            "お水を飲んで、落ち着いて戻ろうね。",
+            "Trink etwas Wasser und komm in Ruhe zurück.",
+            "Bois un peu d'eau et reviens calmement.",
+        },
+        ["support_15"] = new[]
+        {
+            "Foi só um tombo. Vamos de novo!",
+            "Just a tumble. Let's go again!",
+            "ちょっと転んだだけ。もう一回行こう！",
+            "Nur ein kleiner Sturz. Nochmal!",
+            "Juste une petite chute. On y retourne !",
+        },
+        ["support_16"] = new[]
+        {
+            "Eu acredito em você, {0}.",
+            "I believe in you, {0}.",
+            "{0}のこと、信じてるよ。",
+            "Ich glaube an dich, {0}.",
+            "Je crois en toi, {0}.",
+        },
+        ["support_17"] = new[]
+        {
+            "Da próxima vez vai ser mais fácil.",
+            "Next time will be easier.",
+            "次はもっと楽になるよ。",
+            "Beim nächsten Mal wird es leichter.",
+            "La prochaine fois sera plus facile.",
+        },
+        ["support_18"] = new[]
+        {
+            "Respire. Nada aqui é urgente.",
+            "Breathe. Nothing here is urgent.",
+            "息をして。急ぐことなんてないよ。",
+            "Atme. Hier ist nichts eilig.",
+            "Respire. Rien n'est urgent ici.",
+        },
+        ["support_19"] = new[]
+        {
+            "Você aprendeu mais um pedacinho da luta.",
+            "You learned a bit more of the fight.",
+            "戦いのことが、また少しわかったね。",
+            "Du hast wieder ein Stück vom Kampf gelernt.",
+            "Tu as appris un peu plus sur ce combat.",
+        },
+        ["support_20"] = new[]
+        {
+            "Tá tudo bem. Estou ao seu lado.",
+            "It's all good. I'm by your side.",
+            "大丈夫。そばにいるよ。",
+            "Alles gut. Ich bin an deiner Seite.",
+            "Tout va bien. Je suis à tes côtés.",
+        },
+        ["support_21"] = new[]
+        {
+            "Sem julgamentos. Só um novo começo.",
+            "No judgment. Just a fresh start.",
+            "責めたりしないよ。ただの新しいスタートだよ。",
+            "Kein Urteil. Nur ein neuer Anfang.",
+            "Pas de jugement. Juste un nouveau départ.",
+        },
+        ["support_22"] = new[]
+        {
+            "Boa tentativa, {0}! Vamos de novo?",
+            "Nice try, {0}! Again?",
+            "いい挑戦だったよ、{0}！もう一回行く？",
+            "Guter Versuch, {0}! Nochmal?",
+            "Bel essai, {0} ! On recommence ?",
         },
     };
 }

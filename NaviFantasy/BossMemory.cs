@@ -524,9 +524,14 @@ public sealed class BossMemory
 
             var kind = ParseKind(stat.Kind);
             var tip = PredictedTip(stat, kind, me);
-            var extra = string.Join(" ", new[] { Note(stat.ActionId), Advice(stat, string.Empty, null, out _) }.Where(x => x.Length > 0));
+            var advice = Advice(stat, string.Empty, null, out _);
+            var sentence = advice.Length > 0 ? advice : tip; // what worked last time is more useful than the general tip
+            var note = Note(stat.ActionId);
+            if (note.Length > 0 && sentence.Length + note.Length < 90)
+                sentence = (sentence + " " + note).Trim();
+
             var sure = encounter.Model.Encounters >= 2 && reliability >= 0.8;
-            var text = Loc.Get(sure ? "pred_sure" : "pred_maybe", (int)Math.Round(eta), stat.Name, (tip + " " + extra).Trim()).Trim();
+            var text = Loc.Get(sure ? "pred_sure" : "pred_maybe", 0, stat.Name, sentence).Trim();
 
             var key = stat.Key;
             var alert = new Alert(AlertKind.Prediction, text, 75, HudPerch.None, ReadingSeconds(text, 5f, 10f));
@@ -536,30 +541,23 @@ public sealed class BossMemory
         return null;
     }
 
-    /// <summary>What she remembers about an attack that is being cast right now (empty if nothing useful).</summary>
-    public string Extra(RadarCast cast)
+    /// <summary>What she remembers about an attack that is being cast right now: a short note and, if she has one, what worked last time.</summary>
+    public (string Note, string Advice) Extra(RadarCast cast)
     {
         var encounter = current;
         if (encounter == null)
-            return string.Empty;
+            return (string.Empty, string.Empty);
 
-        var parts = new List<string>();
         var note = Note(cast.ActionId);
-        if (note.Length > 0)
-            parts.Add(note);
-
+        var advice = string.Empty;
         if (encounter.Live.TryGetValue((cast.CasterId, cast.ActionId), out var occurrence))
         {
             var stat = encounter.Model.Mechanics.Find(m => m.Key == occurrence.Key);
             if (stat != null)
-            {
-                var advice = Advice(stat, cast.TargetsMe ? string.Empty : cast.TargetName, cast.CasterPos, out _);
-                if (advice.Length > 0)
-                    parts.Add(advice);
-            }
+                advice = Advice(stat, cast.TargetsMe ? string.Empty : cast.TargetName, cast.CasterPos, out _);
         }
 
-        return string.Join(" ", parts);
+        return (note, advice);
     }
 
     /// <summary>"This one hurt you before", for an attack she has seen in earlier fights (empty if there is nothing to say).</summary>

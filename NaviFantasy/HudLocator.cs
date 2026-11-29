@@ -105,6 +105,67 @@ public sealed unsafe class HudLocator
         }
     }
 
+    /// <summary>Finds the round minimap on the HUD: its centre and radius in screen pixels (a best guess; it can be fine-tuned in the settings).</summary>
+    public bool TryFindMinimap(out Vector2 center, out float radius)
+    {
+        center = default;
+        radius = 0f;
+
+        var addon = (AtkUnitBase*)gameGui.GetAddonByName("_NaviMap").Address;
+        if (addon == null || !addon->IsVisible)
+            return false;
+
+        var scale = addon->Scale;
+        var side = 0f;
+        var found = default(Vector2);
+        FindSquare(&addon->UldManager, scale, 0, ref side, ref found);
+        if (side >= 100f)
+        {
+            center = found;
+            radius = side * 0.46f;
+            return true;
+        }
+
+        if (addon->RootNode == null)
+            return false;
+
+        var s = MathF.Min(addon->RootNode->Width, addon->RootNode->Height) * scale;
+        center = new Vector2(addon->X + s * 0.5f, addon->Y + s * 0.5f);
+        radius = s * 0.45f;
+        return s > 0f;
+    }
+
+    private static void FindSquare(AtkUldManager* uld, float scale, int depth, ref float bestSide, ref Vector2 bestCenter)
+    {
+        if (uld == null || uld->NodeList == null || depth > 4)
+            return;
+
+        for (var i = 0; i < uld->NodeListCount; i++)
+        {
+            var node = uld->NodeList[i];
+            if (node == null)
+                continue;
+
+            if ((node->NodeFlags & NodeFlags.Visible) != 0)
+            {
+                var w = node->Width * scale;
+                var h = node->Height * scale;
+                if (w >= 100f && w <= 320f && MathF.Abs(w - h) <= 4f && w > bestSide)
+                {
+                    bestSide = w;
+                    bestCenter = new Vector2(node->ScreenX + w * 0.5f, node->ScreenY + h * 0.5f);
+                }
+            }
+
+            if ((int)node->Type >= 1000)
+            {
+                var comp = ((AtkComponentNode*)node)->Component;
+                if (comp != null)
+                    FindSquare(&comp->UldManager, scale, depth + 1, ref bestSide, ref bestCenter);
+            }
+        }
+    }
+
     private static void Collect(AtkUldManager* uld, string target, float scale, int depth, ref int matches, ref Vector2 first, ref Vector2 last)
     {
         if (uld == null || uld->NodeList == null || depth > 4)
