@@ -69,6 +69,13 @@ public sealed class Plugin : IDalamudPlugin
         this.gameGui = gameGui;
 
         configuration = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+        if (configuration.Version < 3)
+        {
+            configuration.MinimapRotates = false; // most players keep the minimap fixed with north up
+            configuration.Version = 3;
+            pluginInterface.SavePluginConfig(configuration);
+        }
+
         Loc.Current = configuration.Language;
 
         var assets = Path.Combine(pluginInterface.AssemblyLocation.DirectoryName ?? string.Empty, "Assets");
@@ -147,9 +154,9 @@ public sealed class Plugin : IDalamudPlugin
 
         wasPvP = false;
 
+        radar.Update(dt); // always: it also tells us whether we are in a boss fight
         if (configuration.BossHelperEnabled)
         {
-            radar.Update(dt);
             if (configuration.RadarFloorOverlay)
                 radar.DrawFloor(gameGui);
 

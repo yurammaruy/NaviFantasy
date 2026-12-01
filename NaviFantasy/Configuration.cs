@@ -6,7 +6,7 @@ namespace NaviFantasy;
 [Serializable]
 public class Configuration : IPluginConfiguration
 {
-    public int Version { get; set; } = 2;
+    public int Version { get; set; } = 3;
 
     /// <summary>Fairy size multiplier. 0.30 is the default size.</summary>
     public float Scale { get; set; } = 0.30f;
@@ -40,7 +40,7 @@ public class Configuration : IPluginConfiguration
     public bool RadarShowSafeSpots { get; set; } = true;   // green marks: where you were safe last time
     public bool RadarOnMinimap { get; set; } = true;       // draw the radar on top of the game's minimap
     public bool RadarOnlyInBossFights { get; set; } = true;
-    public bool MinimapRotates { get; set; } = true;       // the game's minimap turns with the camera
+    public bool MinimapRotates { get; set; } = false;      // the game's minimap turns with the camera (many players keep it fixed, north up)
     public int MinimapOffsetX { get; set; } = 0;           // fine adjustment, in pixels
     public int MinimapOffsetY { get; set; } = 0;
     public int MinimapRadiusPercent { get; set; } = 100;
@@ -56,6 +56,9 @@ public class Configuration : IPluginConfiguration
 
     /// <summary>Short kind messages when your character goes down.</summary>
     public bool SupportMessages { get; set; } = true;
+
+    /// <summary>HP/MP, healer and tank alerts only while fighting a boss (the boss-fight tips always are).</summary>
+    public bool CombatAlertsOnlyInBossFights { get; set; } = false;
 
     /// <summary>Every 1h11 she reminds you to eat and drink.</summary>
     public bool RemindHydration { get; set; } = true;

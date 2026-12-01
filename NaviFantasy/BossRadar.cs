@@ -49,6 +49,7 @@ public sealed class RadarCast
     public bool TargetsMe;
     public string TargetName = string.Empty;
     public Vector2? TargetPos;
+    public bool TargetsCaster;       // the attack is aimed at the caster itself (an area around the boss)
     public Vector2? CastLocation;   // where the game says the attack is aimed on the floor (ground-targeted areas)
 
     public Archetype Kind;
@@ -150,19 +151,30 @@ public sealed class BossRadar
         var reach = Math.Max(10, config.RadarRangeMeters) + 25f; // a little beyond the radar: big areas start outside it
         foreach (var obj in objectTable)
         {
-            if (obj is not IBattleNpc npc)
+            if (obj is not IBattleNpc npc || npc.IsDead)
                 continue;
-            if ((npc.StatusFlags & StatusFlags.Hostile) == 0 || npc.IsDead)
-                continue;
+
+            var hostile = (npc.StatusFlags & StatusFlags.Hostile) != 0;
+            if (!hostile)
+            {
+                // Many area attacks of boss fights are cast by invisible "helper" actors: they have no name and are not enemies
+                // you can target. They count; allies and named non-enemies do not.
+                var ally = (npc.StatusFlags & (StatusFlags.PartyMember | StatusFlags.AllianceMember | StatusFlags.Friend)) != 0;
+                if (ally || !string.IsNullOrWhiteSpace(npc.Name.TextValue))
+                    continue;
+            }
 
             var pos = new Vector2(npc.Position.X, npc.Position.Z);
             if (Vector2.Distance(pos, PlayerPos) > reach)
                 continue;
 
-            var engaged = (npc.StatusFlags & StatusFlags.InCombat) != 0;
-            hostiles.Add(new HostileDot(pos, npc.IsCasting, npc.Name.TextValue, npc.EntityId, npc.MaxHp, engaged));
-            if (engaged && npc.MaxHp >= minBossHp)
-                bossNow = true;
+            if (hostile)
+            {
+                var engaged = (npc.StatusFlags & StatusFlags.InCombat) != 0;
+                hostiles.Add(new HostileDot(pos, npc.IsCasting, npc.Name.TextValue, npc.EntityId, npc.MaxHp, engaged));
+                if (engaged && npc.MaxHp >= minBossHp)
+                    bossNow = true;
+            }
 
             if (!npc.IsCasting || npc.CastActionType != 1)
                 continue;
@@ -202,6 +214,7 @@ public sealed class BossRadar
         // Who is it aimed at?
         var targetId = npc.CastTargetObjectId;
         cast.TargetsMe = targetId == player.GameObjectId;
+        cast.TargetsCaster = targetId == npc.GameObjectId;
         if (cast.TargetsMe)
         {
             cast.TargetName = player.Name.TextValue;
@@ -237,6 +250,12 @@ public sealed class BossRadar
                 if (c.Range >= RaidwideRange)
                 {
                     c.Kind = Archetype.Raidwide;
+                }
+                else if (c.Range > 0 && c.TargetsCaster)
+                {
+                    // aimed at the caster itself: an area around the boss
+                    c.Kind = Archetype.CircleOnCaster;
+                    SetCircle(c, c.CasterPos, c.Range + PlayerHitbox, inside: true);
                 }
                 else if (c.Range > 0 && c.TargetsMe)
                 {

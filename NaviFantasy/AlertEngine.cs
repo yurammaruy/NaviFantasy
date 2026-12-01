@@ -30,8 +30,8 @@ public readonly record struct PlayerProfile(string FullName, string FirstName, u
 public sealed class AlertEngine
 {
     private const float TickSeconds = 0.2f;
-    private const float PowerfulCastSeconds = 3.0f; // enemy casts at least this long are announced
-    private const float DangerMinCastSeconds = 2.0f; // ...and "you are in the area" is checked from this length
+    private const float PowerfulCastSeconds = 2.0f; // boss casts at least this long are announced
+    private const float DangerMinCastSeconds = 1.0f; // ...and "you are in the area" is checked from this length
     private const float ScanRadius = 50f;           // only enemies this close (yalms)
     private const float HeyLeadSeconds = 0.85f;     // the "Hey!" that comes before every message
     private const float FactIntervalSeconds = 3600f; // one curiosity per hour spent in a safe area
@@ -191,9 +191,11 @@ public sealed class AlertEngine
 
         if (me.IsCombatJob)
         {
-            AddOwnVitals(player, me, candidates);
+            var allowCombatAlerts = !config.CombatAlertsOnlyInBossFights || radar.InBossFight;
+            if (allowCombatAlerts)
+                AddOwnVitals(player, me, candidates);
 
-            if (partyList.Length > 1)
+            if (allowCombatAlerts && partyList.Length > 1)
             {
                 if (me.IsHealer) AddHealerAlert(me, candidates);
                 else hpHistory.Clear();
@@ -538,7 +540,8 @@ public sealed class AlertEngine
 
     private void AddBossAlerts(IPlayerCharacter player, PlayerProfile me, List<Candidate> list)
     {
-        if (!config.BossHelperEnabled)
+        // The mechanic tips are only for boss fights: no help is needed against regular enemies.
+        if (!config.BossHelperEnabled || !radar.InBossFight)
         {
             casts.Clear();
             return;
@@ -593,6 +596,9 @@ public sealed class AlertEngine
                         sentence = (sentence + " " + note).Trim();
                     tip = sentence;
                 }
+
+                if (string.IsNullOrEmpty(tip) && string.IsNullOrWhiteSpace(cast.CasterName))
+                    continue;
 
                 var text = string.IsNullOrEmpty(tip)
                     ? Loc.Get("boss_cast", cast.CasterName, actionName)

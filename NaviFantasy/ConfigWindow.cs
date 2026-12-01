@@ -123,6 +123,7 @@ public sealed class ConfigWindow : Window
             }
         }
 
+        Toggle("cfg_combat_bossonly", config.CombatAlertsOnlyInBossFights, v => config.CombatAlertsOnlyInBossFights = v, "combatbossonly");
         Toggle("cfg_support", config.SupportMessages, v => config.SupportMessages = v, "support");
         Toggle("cfg_mail", config.RemindMail, v => config.RemindMail = v, "mail");
         Toggle("cfg_water", config.RemindHydration, v => config.RemindHydration = v, "water");

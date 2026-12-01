@@ -57,16 +57,25 @@ public sealed class MinimapOverlay
             return;
 
         var dl = ImGui.GetBackgroundDrawList();
+        var yaw = config.MinimapRotates ? CameraYaw() : 0f;
+        var cos = MathF.Cos(yaw);
+        var sin = MathF.Sin(yaw);
+
         if (showGuide)
+        {
+            // The ring shows where the radar sits. The "N" shows where the radar thinks north is: it must be on top of the
+            // game's own compass "N". If it is not, switch "the minimap rotates with the camera" the other way.
             dl.AddCircle(center, radius, Col(0.3f, 1f, 0.5f, 0.9f), 64, 2f);
+            var north = center + new Vector2(-sin, -cos) * radius;
+            dl.AddCircleFilled(north, 5f, Col(0.3f, 1f, 0.5f, 0.9f), 16);
+            dl.AddText(north + new Vector2(-4f, -22f), Col(0.3f, 1f, 0.5f, 1f), "N");
+        }
+
         if (!showAreas)
             return;
 
         var range = Math.Max(10, config.RadarRangeMeters);
         var scale = radius / range;
-        var yaw = config.MinimapRotates ? CameraYaw() : 0f;
-        var cos = MathF.Cos(yaw);
-        var sin = MathF.Sin(yaw);
         var centerPoint = center;
         var radiusPixels = radius;
 
@@ -107,7 +116,7 @@ public sealed class MinimapOverlay
                 continue;
 
             var danger = c.PlayerInside;
-            var fill = danger ? Col(1f, 0.15f, 0.15f, 0.45f) : Col(1f, 0.6f, 0.1f, 0.30f);
+            var fill = danger ? Col(1f, 0.15f, 0.15f, 0.26f) : Col(1f, 0.6f, 0.1f, 0.14f);
             var edge = danger ? Col(1f, 0.3f, 0.3f, 1f) : Col(1f, 0.7f, 0.2f, 0.95f);
 
             if (c.IsCircle)
@@ -141,7 +150,7 @@ public sealed class MinimapOverlay
                     rim[i] = c.CasterPos + new Vector2(MathF.Sin(yawOfEdge), MathF.Cos(yawOfEdge)) * c.Range;
                 }
 
-                Fan(c.CasterPos, rim, false, Col(1f, 0.9f, 0.2f, 0.20f), Col(1f, 0.9f, 0.2f, 0.7f));
+                Fan(c.CasterPos, rim, false, Col(1f, 0.9f, 0.2f, 0.12f), Col(1f, 0.9f, 0.2f, 0.7f));
             }
         }
 

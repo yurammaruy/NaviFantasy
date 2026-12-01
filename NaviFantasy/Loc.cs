@@ -1115,5 +1115,13 @@ public static class Loc
             "Guter Versuch, {0}! Nochmal?",
             "Bel essai, {0} ! On recommence ?",
         },
+        ["cfg_combat_bossonly"] = new[]
+        {
+            "Alertas de vida, mana e aliados só em lutas contra chefes",
+            "HP, MP and ally alerts only in boss fights",
+            "HP・MP・味方のアラートはボス戦のときだけ",
+            "LP-, MP- und Verbündeten-Warnungen nur in Bosskämpfen",
+            "Alertes de PV, PM et d'alliés seulement pendant les combats de boss",
+        },
     };
 }
