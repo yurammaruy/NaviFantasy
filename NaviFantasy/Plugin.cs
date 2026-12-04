@@ -26,7 +26,6 @@ public sealed class Plugin : IDalamudPlugin
     private readonly IGameGui gameGui;
     private readonly BossRadar radar;
     private readonly BossMemory memory;
-    private readonly RadarWindow radarWindow;
     private readonly ICondition condition;
     private readonly Configuration configuration;
     private readonly WindowSystem windowSystem = new("NaviFantasy");
@@ -41,7 +40,6 @@ public sealed class Plugin : IDalamudPlugin
     private HudPerch perch = HudPerch.None;
     private string? perchName;
     private IReadOnlyList<string>? perchNames;
-    private MinimapOverlay minimap = null!;
     private float perchRefresh;
     private bool wasPvP;
 
@@ -69,13 +67,6 @@ public sealed class Plugin : IDalamudPlugin
         this.gameGui = gameGui;
 
         configuration = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
-        if (configuration.Version < 3)
-        {
-            configuration.MinimapRotates = false; // most players keep the minimap fixed with north up
-            configuration.Version = 3;
-            pluginInterface.SavePluginConfig(configuration);
-        }
-
         Loc.Current = configuration.Language;
 
         var assets = Path.Combine(pluginInterface.AssemblyLocation.DirectoryName ?? string.Empty, "Assets");
@@ -90,7 +81,6 @@ public sealed class Plugin : IDalamudPlugin
         memory = new BossMemory(configuration, radar, objectTable, condition, clientState, tips, Path.Combine(pluginInterface.ConfigDirectory.FullName, "learned"), log);
         engine = new AlertEngine(configuration, objectTable, partyList, dataManager, condition, facts, clientState, dailies, mailWatcher, radar, tips, memory);
         hud = new HudLocator(gameGui);
-        minimap = new MinimapOverlay(configuration, radar, memory, hud, gameGui);
 
         configWindow = new ConfigWindow(configuration, () => pluginInterface.SavePluginConfig(configuration), dailies, () =>
         {
@@ -99,8 +89,6 @@ public sealed class Plugin : IDalamudPlugin
         });
         windowSystem.AddWindow(configWindow);
 
-        radarWindow = new RadarWindow(configuration, radar, memory);
-        windowSystem.AddWindow(radarWindow);
 
         commandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
         {
@@ -125,18 +113,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         var dt = Math.Min(ImGui.GetIO().DeltaTime, 0.05f);
 
-        // The radar window is shown when the boss helper and the radar are on (and never in PvP).
-        var radarWanted = configuration.BossHelperEnabled && configuration.RadarWindowVisible && !clientState.IsPvP
-            && (!configuration.RadarOnlyInBossFights || radar.InBossFight);
-        radarWindow.IsOpen = radarWanted;
-
         windowSystem.Draw();
-
-        if (radarWanted && !radarWindow.IsOpen) // the player closed it with the X button
-        {
-            configuration.RadarWindowVisible = false;
-            pluginInterface.SavePluginConfig(configuration);
-        }
 
         // PvP: the fairy is switched off (PvP features will come later).
         if (clientState.IsPvP)
@@ -154,15 +131,8 @@ public sealed class Plugin : IDalamudPlugin
 
         wasPvP = false;
 
-        radar.Update(dt); // always: it also tells us whether we are in a boss fight
-        if (configuration.BossHelperEnabled)
-        {
-            if (configuration.RadarFloorOverlay)
-                radar.DrawFloor(gameGui);
-
-            if (configuration.RadarOnMinimap)
-                minimap.Draw(!configuration.RadarOnlyInBossFights || radar.InBossFight, configuration.MinimapShowGuide);
-        }
+        radar.InDuty = condition[ConditionFlag.BoundByDuty];
+        radar.Update(dt); // reads the fight; it also tells us whether we are in a boss fight
 
         if (configuration.BossHelperEnabled && configuration.LearningEnabled)
             memory.Update(dt);
@@ -286,11 +256,11 @@ public sealed class Plugin : IDalamudPlugin
             case "mail":
                 PrintMail();
                 break;
-            case "radar":
-                ToggleRadar();
-                break;
             case "record":
                 ToggleRecording();
+                break;
+            case "boss":
+                ToggleForceBoss();
                 break;
             default:
                 Say(Loc.Get("cmd_usage"));
@@ -332,6 +302,9 @@ public sealed class Plugin : IDalamudPlugin
         var pvp = clientState.IsPvP ? Loc.Get("pvp_on") : Loc.Get("no");
         Say(Loc.Get("status_vitals", player.CurrentHp, player.MaxHp, player.CurrentMp, player.MaxMp));
         Say(Loc.Get("status_group", partyList.Length, pvp, YesNo(condition[ConditionFlag.InCombat])));
+        Say(Loc.Get("status_boss", YesNo(radar.InBossFight), radar.Boss?.Name ?? "-"));
+        if (radar.LastError.Length > 0)
+            Say("Radar: " + radar.LastError);
     }
 
     private void PrintRoulettes()
@@ -351,19 +324,17 @@ public sealed class Plugin : IDalamudPlugin
         }
     }
 
-    private void ToggleRadar()
-    {
-        configuration.RadarWindowVisible = !configuration.RadarWindowVisible;
-        if (configuration.RadarWindowVisible)
-            configuration.BossHelperEnabled = true;
-        pluginInterface.SavePluginConfig(configuration);
-        Say(Loc.Get(configuration.RadarWindowVisible ? "radar_on" : "radar_off"));
-    }
-
     private void ToggleRecording()
     {
-        radar.Recording = !radar.Recording;
+        radar.SetRecording(!radar.Recording);
         Say(radar.Recording ? Loc.Get("record_on", radar.LogPath) : Loc.Get("record_off"));
+    }
+
+    /// <summary>Escape hatch: if she does not recognise a boss fight, this makes every fight count as one.</summary>
+    private void ToggleForceBoss()
+    {
+        radar.ForceBossFight = !radar.ForceBossFight;
+        Say(Loc.Get(radar.ForceBossFight ? "boss_force_on" : "boss_force_off"));
     }
 
     private void PrintMail()

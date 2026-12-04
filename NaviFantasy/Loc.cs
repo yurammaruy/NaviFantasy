@@ -218,11 +218,11 @@ public static class Loc
         // ------------------------------------------------------------------ chat commands
         ["cmd_help"] = new[]
         {
-            "Navi Fantasy: /navi (configurações), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi radar, /navi record",
-            "Navi Fantasy: /navi (settings), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi radar, /navi record",
-            "Navi Fantasy: /navi（設定）、/navi status、/navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>、/navi roulettes、/navi mail、/navi radar、/navi record",
-            "Navi Fantasy: /navi (Einstellungen), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi radar, /navi record",
-            "Navi Fantasy : /navi (paramètres), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi radar, /navi record",
+            "Navi Fantasy: /navi (configurações), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi record, /navi boss",
+            "Navi Fantasy: /navi (settings), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi record, /navi boss",
+            "Navi Fantasy: /navi（設定）、/navi status、/navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>、/navi roulettes、/navi mail、/navi record、/navi boss",
+            "Navi Fantasy: /navi (Einstellungen), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi record, /navi boss",
+            "Navi Fantasy : /navi (paramètres), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi record, /navi boss",
         },
         ["cmd_fact_help"] = new[]
         {
@@ -234,11 +234,11 @@ public static class Loc
         },
         ["cmd_usage"] = new[]
         {
-            "Comandos: /navi (configurações), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi radar, /navi record, /ykff14",
-            "Commands: /navi (settings), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi radar, /navi record, /ykff14",
-            "コマンド: /navi（設定）、/navi status、/navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>、/navi roulettes、/navi mail、/navi radar、/navi record、/ykff14",
-            "Befehle: /navi (Einstellungen), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi radar, /navi record, /ykff14",
-            "Commandes : /navi (paramètres), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi radar, /navi record, /ykff14",
+            "Comandos: /navi (configurações), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi record, /navi boss, /ykff14",
+            "Commands: /navi (settings), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi record, /navi boss, /ykff14",
+            "コマンド: /navi（設定）、/navi status、/navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>、/navi roulettes、/navi mail、/navi record、/navi boss、/ykff14",
+            "Befehle: /navi (Einstellungen), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi record, /navi boss, /ykff14",
+            "Commandes : /navi (paramètres), /navi status, /navi test <hp|mp|heal|tank|boss|danger|fact|daily|mail|water|support>, /navi roulettes, /navi mail, /navi record, /navi boss, /ykff14",
         },
         ["test_usage"] = new[]
         {
@@ -358,14 +358,6 @@ public static class Loc
             "Ein Bereich landet auf dir: Geh weg von deinen Verbündeten.",
             "Une zone va tomber sur toi : éloigne-toi de tes alliés.",
         },
-        ["tip_circle_target_other"] = new[]
-        {
-            "Uma área vai atingir {0}: não fique perto dele.",
-            "An area will hit {0}: stay away from them.",
-            "{0}に範囲攻撃が来るよ。近づかないで。",
-            "Ein Bereich trifft {0}: Halte Abstand.",
-            "Une zone va toucher {0} : reste à distance.",
-        },
         ["adv_circle_target_other"] = new[]
         {
             "Afaste-se de {0}!",
@@ -433,7 +425,6 @@ public static class Loc
 
         // ------------------------------------------------------------------ boss helper: settings and commands
         ["tab_general"] = new[] { "Geral", "General", "一般", "Allgemein", "Général" },
-        ["tab_boss"] = new[] { "Radar de chefes", "Boss radar", "ボスレーダー", "Boss-Radar", "Radar de boss" },
         ["cfg_boss_master"] = new[]
         {
             "Ativar a ajuda em lutas contra chefes",
@@ -441,46 +432,6 @@ public static class Loc
             "ボス戦のサポートを有効にする",
             "Boss-Kampfhilfe aktivieren",
             "Activer l'aide en combat de boss",
-        },
-        ["cfg_radar_window"] = new[]
-        {
-            "Mostrar a janela do radar",
-            "Show the radar window",
-            "レーダーウィンドウを表示",
-            "Radar-Fenster anzeigen",
-            "Afficher la fenêtre du radar",
-        },
-        ["cfg_radar_aoe"] = new[]
-        {
-            "Mostrar as áreas de ataque no radar",
-            "Show attack areas on the radar",
-            "レーダーに攻撃範囲を表示",
-            "Angriffsbereiche im Radar anzeigen",
-            "Afficher les zones d'attaque sur le radar",
-        },
-        ["cfg_radar_floor"] = new[]
-        {
-            "Desenhar as áreas de ataque no chão (experimental)",
-            "Draw attack areas on the floor (experimental)",
-            "床に攻撃範囲を描画（試験的）",
-            "Angriffsbereiche auf dem Boden zeichnen (experimentell)",
-            "Dessiner les zones d'attaque au sol (expérimental)",
-        },
-        ["cfg_radar_range"] = new[]
-        {
-            "Alcance do radar (m)",
-            "Radar range (m)",
-            "レーダー範囲（m）",
-            "Radar-Reichweite (m)",
-            "Portée du radar (m)",
-        },
-        ["cfg_radar_size"] = new[]
-        {
-            "Tamanho do radar",
-            "Radar size",
-            "レーダーのサイズ",
-            "Radar-Größe",
-            "Taille du radar",
         },
         ["cfg_alert_upcoming"] = new[]
         {
@@ -522,8 +473,6 @@ public static class Loc
             "Die Tipps sind allgemein, je nach Angriffsart. Boss-spezifische Tipps lassen sich in Assets/mechanics.json ergänzen. Mit /navi record werden die Angriffe eines Kampfes aufgezeichnet.",
             "Les conseils sont génériques, selon le type d'attaque. Des conseils propres à chaque boss peuvent être ajoutés dans Assets/mechanics.json. Utilise /navi record pour enregistrer les attaques d'un combat.",
         },
-        ["radar_on"] = new[] { "Radar ligado.", "Radar on.", "レーダーをオンにしました。", "Radar an.", "Radar activé." },
-        ["radar_off"] = new[] { "Radar desligado.", "Radar off.", "レーダーをオフにしました。", "Radar aus.", "Radar désactivé." },
         ["record_on"] = new[]
         {
             "Gravando os golpes dos inimigos em: {0}",
@@ -683,14 +632,6 @@ public static class Loc
         ["sector_front"] = new[] { "na frente do chefe", "in front of the boss", "ボスの正面", "vor dem Boss", "devant le boss" },
         ["sector_behind"] = new[] { "atrás do chefe", "behind the boss", "ボスの後ろ", "hinter dem Boss", "derrière le boss" },
         ["sector_side"] = new[] { "ao lado do chefe", "beside the boss", "ボスの横", "neben dem Boss", "à côté du boss" },
-        ["cfg_radar_safe"] = new[]
-        {
-            "Mostrar no radar onde você se salvou da última vez",
-            "Show on the radar where you were safe last time",
-            "前回無事だった場所をレーダーに表示",
-            "Im Radar zeigen, wo du letztes Mal sicher warst",
-            "Afficher sur le radar où tu étais en sécurité la dernière fois",
-        },
         ["boss_cast_tip"] = new[]
         {
             "{1} vem aí! {2}",
@@ -850,62 +791,6 @@ public static class Loc
             "パーティ: {0} | PvP: {1} | 戦闘中: {2}",
             "Gruppe: {0} | PvP: {1} | im Kampf: {2}",
             "Groupe : {0} | PvP : {1} | en combat : {2}",
-        },
-        ["cfg_radar_minimap"] = new[]
-        {
-            "Mostrar o radar sobre o minimapa do jogo",
-            "Show the radar on top of the game's minimap",
-            "ゲームのミニマップ上にレーダーを表示",
-            "Radar auf der Minimap des Spiels anzeigen",
-            "Afficher le radar sur la minicarte du jeu",
-        },
-        ["cfg_radar_onlyboss"] = new[]
-        {
-            "Mostrar o radar só em lutas contra chefes",
-            "Show the radar only in boss fights",
-            "ボス戦のときだけレーダーを表示",
-            "Radar nur in Bosskämpfen anzeigen",
-            "Afficher le radar seulement pendant les combats de boss",
-        },
-        ["cfg_minimap_rotate"] = new[]
-        {
-            "O minimapa gira com a câmera",
-            "The minimap rotates with the camera",
-            "ミニマップはカメラと一緒に回転する",
-            "Die Minimap dreht sich mit der Kamera",
-            "La minicarte tourne avec la caméra",
-        },
-        ["cfg_minimap_x"] = new[]
-        {
-            "Radar no minimapa: ajuste horizontal",
-            "Minimap radar: horizontal adjustment",
-            "ミニマップのレーダー：横位置の調整",
-            "Minimap-Radar: horizontale Anpassung",
-            "Radar sur la minicarte : réglage horizontal",
-        },
-        ["cfg_minimap_y"] = new[]
-        {
-            "Radar no minimapa: ajuste vertical",
-            "Minimap radar: vertical adjustment",
-            "ミニマップのレーダー：縦位置の調整",
-            "Minimap-Radar: vertikale Anpassung",
-            "Radar sur la minicarte : réglage vertical",
-        },
-        ["cfg_minimap_size"] = new[]
-        {
-            "Radar no minimapa: tamanho (%)",
-            "Minimap radar: size (%)",
-            "ミニマップのレーダー：サイズ（%）",
-            "Minimap-Radar: Größe (%)",
-            "Radar sur la minicarte : taille (%)",
-        },
-        ["cfg_minimap_guide"] = new[]
-        {
-            "Mostrar um guia para alinhar com o minimapa",
-            "Show a guide to line it up with the minimap",
-            "ミニマップに合わせるためのガイドを表示",
-            "Hilfslinie zum Ausrichten an der Minimap anzeigen",
-            "Afficher un guide pour aligner sur la minicarte",
         },
         ["ally_heal_many"] = new[]
         {
@@ -1122,6 +1007,62 @@ public static class Loc
             "HP・MP・味方のアラートはボス戦のときだけ",
             "LP-, MP- und Verbündeten-Warnungen nur in Bosskämpfen",
             "Alertes de PV, PM et d'alliés seulement pendant les combats de boss",
+        },
+        ["boss_force_on"] = new[]
+        {
+            "Modo chefe forçado: qualquer luta conta como luta de chefe.",
+            "Boss mode forced: any fight counts as a boss fight.",
+            "ボスモード強制：どの戦闘もボス戦として扱います。",
+            "Boss-Modus erzwungen: Jeder Kampf zählt als Bosskampf.",
+            "Mode boss forcé : tout combat compte comme un combat de boss.",
+        },
+        ["boss_force_off"] = new[]
+        {
+            "Modo chefe forçado desligado.",
+            "Forced boss mode off.",
+            "ボスモード強制をオフにしました。",
+            "Erzwungener Boss-Modus aus.",
+            "Mode boss forcé désactivé.",
+        },
+        ["status_boss"] = new[]
+        {
+            "Luta de chefe: {0} ({1})",
+            "Boss fight: {0} ({1})",
+            "ボス戦: {0}（{1}）",
+            "Bosskampf: {0} ({1})",
+            "Combat de boss : {0} ({1})",
+        },
+        ["tab_boss"] = new[]
+        {
+            "Chefes",
+            "Boss fights",
+            "ボス戦",
+            "Bosskämpfe",
+            "Combats de boss",
+        },
+        ["tip_circle_target_other"] = new[]
+        {
+            "{0} foi marcado: afaste-se dele ou, se for golpe em grupo, aproxime-se.",
+            "{0} was marked: stay away from them or, if it's a group hit, move in close.",
+            "{0}が狙われているよ。離れて。全員で受ける攻撃なら近づいて。",
+            "{0} wurde markiert: Halte Abstand – oder geh nah ran, wenn es ein Gruppenangriff ist.",
+            "{0} est marqué : éloigne-toi, ou rapproche-toi si c'est une attaque de groupe.",
+        },
+        ["tip_spread"] = new[]
+        {
+            "Todos foram marcados: espalhem-se, cada um longe dos aliados.",
+            "Everyone was marked: spread out, each one away from the others.",
+            "全員にマーカー。散開して、味方から離れて。",
+            "Alle wurden markiert: Verteilt euch, jeder weg von den anderen.",
+            "Tout le monde est marqué : dispersez-vous, chacun loin des autres.",
+        },
+        ["tip_push"] = new[]
+        {
+            "Pode te empurrar ou puxar. Cuidado com a beirada!",
+            "It can push or pull you. Watch the edge!",
+            "押されたり引かれたりするかも。端に気をつけて！",
+            "Das kann dich schieben oder ziehen. Vorsicht am Rand!",
+            "Ça peut te pousser ou t'attirer. Attention au bord !",
         },
     };
 }

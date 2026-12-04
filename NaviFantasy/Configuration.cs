@@ -6,7 +6,7 @@ namespace NaviFantasy;
 [Serializable]
 public class Configuration : IPluginConfiguration
 {
-    public int Version { get; set; } = 3;
+    public int Version { get; set; } = 4;
 
     /// <summary>Fairy size multiplier. 0.30 is the default size.</summary>
     public float Scale { get; set; } = 0.30f;
@@ -34,19 +34,6 @@ public class Configuration : IPluginConfiguration
 
     // ---------------------------------------------------------------- boss helper (each part can be switched on/off)
     public bool BossHelperEnabled { get; set; } = true;
-    public bool RadarWindowVisible { get; set; } = true;
-    public bool RadarShowAreas { get; set; } = true;
-    public bool RadarFloorOverlay { get; set; } = false;
-    public bool RadarShowSafeSpots { get; set; } = true;   // green marks: where you were safe last time
-    public bool RadarOnMinimap { get; set; } = true;       // draw the radar on top of the game's minimap
-    public bool RadarOnlyInBossFights { get; set; } = true;
-    public bool MinimapRotates { get; set; } = false;      // the game's minimap turns with the camera (many players keep it fixed, north up)
-    public int MinimapOffsetX { get; set; } = 0;           // fine adjustment, in pixels
-    public int MinimapOffsetY { get; set; } = 0;
-    public int MinimapRadiusPercent { get; set; } = 100;
-    public bool MinimapShowGuide { get; set; } = false;    // a ring that shows where the radar sits (to line it up)
-    public int RadarRangeMeters { get; set; } = 30;
-    public int RadarSizePixels { get; set; } = 220;
     public bool AlertUpcoming { get; set; } = true;
     public bool AlertDanger { get; set; } = true;
     public bool AlertRaidwide { get; set; } = true;

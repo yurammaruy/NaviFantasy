@@ -138,25 +138,6 @@ public sealed class ConfigWindow : Window
         ImGui.BeginDisabled(!config.BossHelperEnabled);
 
         ImGui.Separator();
-        Toggle("cfg_radar_window", config.RadarWindowVisible, v => config.RadarWindowVisible = v, "radarwindow");
-        Toggle("cfg_radar_onlyboss", config.RadarOnlyInBossFights, v => config.RadarOnlyInBossFights = v, "radaronlyboss");
-        Toggle("cfg_radar_minimap", config.RadarOnMinimap, v => config.RadarOnMinimap = v, "radarminimap");
-        if (config.RadarOnMinimap)
-        {
-            Toggle("cfg_minimap_rotate", config.MinimapRotates, v => config.MinimapRotates = v, "minimaprotate");
-            IntSlider("cfg_minimap_x", config.MinimapOffsetX, -150, 150, "%d px", v => config.MinimapOffsetX = v, "minimapx");
-            IntSlider("cfg_minimap_y", config.MinimapOffsetY, -150, 150, "%d px", v => config.MinimapOffsetY = v, "minimapy");
-            IntSlider("cfg_minimap_size", config.MinimapRadiusPercent, 50, 150, "%d%%", v => config.MinimapRadiusPercent = v, "minimapsize");
-            Toggle("cfg_minimap_guide", config.MinimapShowGuide, v => config.MinimapShowGuide = v, "minimapguide");
-        }
-
-        Toggle("cfg_radar_aoe", config.RadarShowAreas, v => config.RadarShowAreas = v, "radararea");
-        Toggle("cfg_radar_floor", config.RadarFloorOverlay, v => config.RadarFloorOverlay = v, "radarfloor");
-        Toggle("cfg_radar_safe", config.RadarShowSafeSpots, v => config.RadarShowSafeSpots = v, "radarsafe");
-        IntSlider("cfg_radar_range", config.RadarRangeMeters, 15, 60, "%d m", v => config.RadarRangeMeters = v, "radarrange");
-        IntSlider("cfg_radar_size", config.RadarSizePixels, 140, 420, "%d px", v => config.RadarSizePixels = v, "radarsize");
-
-        ImGui.Separator();
         Toggle("cfg_alert_upcoming", config.AlertUpcoming, v => config.AlertUpcoming = v, "alertupcoming");
         Toggle("cfg_alert_danger", config.AlertDanger, v => config.AlertDanger = v, "alertdanger");
         Toggle("cfg_alert_raidwide", config.AlertRaidwide, v => config.AlertRaidwide = v, "alertraidwide");

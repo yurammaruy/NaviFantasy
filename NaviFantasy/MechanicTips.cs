@@ -52,6 +52,16 @@ public sealed class MechanicTips
         }
     }
 
+    /// <summary>Adds "it can push or pull you" in front of a tip, when the game says the attack moves players.</summary>
+    public static string WithPush(string sentence, bool pushes)
+    {
+        if (!pushes)
+            return sentence;
+
+        var push = Loc.Get("tip_push");
+        return sentence.Length + push.Length < 120 ? (push + " " + sentence).Trim() : push;
+    }
+
     /// <summary>Picks the wording for your role: "_h" for healers, "_t" for tanks, the plain key for DPS.</summary>
     private static string ByRole(string key, PlayerProfile me)
     {
@@ -86,6 +96,7 @@ public sealed class MechanicTips
             Archetype.CircleOnTargetMe => Loc.Get("tip_circle_target_me"),
             Archetype.CircleOnTargetOther => Loc.Get("tip_circle_target_other", target),
             Archetype.CircleOnGround => Loc.Get("tip_circle_ground"),
+            Archetype.Spread => Loc.Get("tip_spread"),
             Archetype.Line => ByRole("tip_line", me),
             Archetype.Cone => ByRole("tip_cone", me),
             Archetype.Raidwide => me.IsHealer ? Loc.Get("tip_raidwide_healer") : Loc.Get("tip_raidwide_other"),
@@ -104,6 +115,7 @@ public sealed class MechanicTips
             Archetype.CircleOnCaster => Loc.Get("adv_circle_caster"),
             Archetype.CircleOnTargetOther => Loc.Get("adv_circle_target_other", target),
             Archetype.CircleOnGround => Loc.Get("adv_circle_ground"),
+            Archetype.Spread => Loc.Get("adv_circle_target_other", target),
             Archetype.Line => Loc.Get("adv_line"),
             _ => string.Empty,
         };

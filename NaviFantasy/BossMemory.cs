@@ -53,6 +53,7 @@ public sealed class BossMemory
         public double AvgCast { get; set; }
         public int Hurt { get; set; }                     // times it took a big bite out of your HP
         public int Killed { get; set; }                   // times you went down right after it
+        public bool Pushes { get; set; }                  // the attack can push or pull you
         public List<Outcome> Outcomes { get; set; } = new();
     }
 
@@ -87,6 +88,7 @@ public sealed class BossMemory
         public bool Killed;
 
         // latest snapshot of the attack while it is being cast
+        public bool Pushes;             // the attack can push or pull you
         public bool HasSnapshot;
         public Vector2 CasterPos;
         public float CasterYaw;
@@ -133,7 +135,6 @@ public sealed class BossMemory
     private readonly JsonSerializerOptions json = new() { WriteIndented = true };
     private readonly List<(double Time, float Hp)> hpSamples = new();
     private readonly List<(double Time, Vector2 Pos)> posSamples = new();
-    private readonly List<Vector2> safeSpots = new();
 
     private Encounter? current;
     private Alert? greeting;
@@ -165,8 +166,6 @@ public sealed class BossMemory
     /// <summary>The one-time message for a new boss (or the "I remember you" one), until it has been delivered.</summary>
     public Alert? Greeting => greeting;
 
-    /// <summary>Places on the floor where you were safe the last time you met the attacks that are happening now.</summary>
-    public IReadOnlyList<Vector2> SafeSpots => safeSpots;
 
     public void GreetingDelivered() => greeting = null;
 
@@ -174,7 +173,6 @@ public sealed class BossMemory
     {
         current = null;
         greeting = null;
-        safeSpots.Clear();
     }
 
     public void ForgetAll()
@@ -233,23 +231,9 @@ public sealed class BossMemory
         }
 
         Observe(encounter, player);
-        UpdateSafeSpots(encounter);
     }
 
-    private HostileDot? FindBoss(IPlayerCharacter player)
-    {
-        HostileDot? best = null;
-        var minHp = Math.Max(1u, player.MaxHp) * BossHpRatio;
-        foreach (var h in radar.Hostiles)
-        {
-            if (!h.InCombat || h.MaxHp < minHp)
-                continue;
-            if (best == null || h.MaxHp > best.Value.MaxHp)
-                best = h;
-        }
-
-        return best;
-    }
+    private HostileDot? FindBoss(IPlayerCharacter player) => radar.Boss; // the radar decides what counts as a boss fight
 
     private void Start(HostileDot boss, IPlayerCharacter player)
     {
@@ -268,7 +252,6 @@ public sealed class BossMemory
 
         hpSamples.Clear();
         posSamples.Clear();
-        safeSpots.Clear();
         previousHp = HpPercent(player);
 
         if (!existed)
@@ -365,6 +348,7 @@ public sealed class BossMemory
             Kind = cast.Kind,
             Range = cast.Range,
             Width = cast.Width,
+            Pushes = cast.Pushes,
             Start = startAbs - encounter.StartAbs,
             Cast = cast.Total,
             EndAbs = startAbs + cast.Total,
@@ -444,7 +428,6 @@ public sealed class BossMemory
         var encounter = current;
         current = null;
         greeting = null;
-        safeSpots.Clear();
         if (encounter == null)
             return;
 
@@ -482,6 +465,7 @@ public sealed class BossMemory
             stat.Kind = o.Kind.ToString();
             stat.Range = o.Range;
             stat.Width = o.Width;
+            if (o.Pushes) stat.Pushes = true;
             if (o.Hurt) stat.Hurt++;
             if (o.Killed) stat.Killed++;
 
@@ -526,6 +510,7 @@ public sealed class BossMemory
             var tip = PredictedTip(stat, kind, me);
             var advice = Advice(stat, string.Empty, null, out _);
             var sentence = advice.Length > 0 ? advice : tip; // what worked last time is more useful than the general tip
+            sentence = MechanicTips.WithPush(sentence, stat.Pushes);
             var note = Note(stat.ActionId);
             if (note.Length > 0 && sentence.Length + note.Length < 90)
                 sentence = (sentence + " " + note).Trim();
@@ -655,28 +640,6 @@ public sealed class BossMemory
         var sector = angle < MathF.PI / 4f ? "sector_front" : angle > 3f * MathF.PI / 4f ? "sector_behind" : "sector_side";
         spot = new Vector2(last.X, last.Z);
         return Loc.Get("learn_spot", Loc.Get(sector), (int)MathF.Round(last.BossDist));
-    }
-
-    /// <summary>Marks on the radar: where you stood, unharmed, the last time each attack that is happening now landed.</summary>
-    private void UpdateSafeSpots(Encounter encounter)
-    {
-        safeSpots.Clear();
-        if (!config.RadarShowSafeSpots)
-            return;
-
-        foreach (var cast in radar.Casts)
-        {
-            if (!encounter.Live.TryGetValue((cast.CasterId, cast.ActionId), out var occurrence))
-                continue;
-
-            var stat = encounter.Model.Mechanics.Find(m => m.Key == occurrence.Key);
-            if (stat == null)
-                continue;
-
-            Advice(stat, cast.TargetsMe ? string.Empty : cast.TargetName, cast.CasterPos, out var spot);
-            if (spot.HasValue)
-                safeSpots.Add(spot.Value);
-        }
     }
 
     private string PredictedTip(MechanicStat stat, Archetype kind, PlayerProfile me)

@@ -597,6 +597,8 @@ public sealed class AlertEngine
                     tip = sentence;
                 }
 
+                tip = MechanicTips.WithPush(tip, cast.Pushes); // "it can push or pull you"
+
                 if (string.IsNullOrEmpty(tip) && string.IsNullOrWhiteSpace(cast.CasterName))
                     continue;
 

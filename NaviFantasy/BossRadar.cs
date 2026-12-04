@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using System.Text;
-using Dalamud.Bindings.ImGui;
 using Dalamud.Game;
 using Dalamud.Game.ClientState.Objects.Enums;
 using Dalamud.Game.ClientState.Objects.SubKinds;
@@ -24,6 +24,7 @@ public enum Archetype
     CircleOnTargetMe,
     CircleOnTargetOther,
     CircleOnGround,
+    Spread,
     Line,
     Cone,
     SingleTargetMe,
@@ -49,6 +50,7 @@ public sealed class RadarCast
     public bool TargetsMe;
     public string TargetName = string.Empty;
     public Vector2? TargetPos;
+    public bool Pushes;              // the attack can push or pull you (the game flags actions that move players)
     public bool TargetsCaster;       // the attack is aimed at the caster itself (an area around the boss)
     public Vector2? CastLocation;   // where the game says the attack is aimed on the floor (ground-targeted areas)
 
@@ -98,6 +100,9 @@ public sealed class BossRadar
     private float scanTimer;
     private float elapsed;
     private float lastBossSeen = -100f;
+    private float lastDetectLog = -100f;
+    private bool errorLogged;
+    private const string CastLogHeader = "territory,boss,actionId,actionName,actionNameEn,castType,range,width,castSeconds,targetsMe,archetype";
 
     public BossRadar(Configuration config, IObjectTable objectTable, IDataManager dataManager, IClientState clientState, IPluginLog log, string logPath)
     {
@@ -113,6 +118,19 @@ public sealed class BossRadar
     public string LogPath => logPath;
 
     public bool HasPlayer { get; private set; }
+
+    /// <summary>Set by the plugin every frame: you are inside an instanced duty (dungeon, trial, raid...).</summary>
+    public bool InDuty { get; set; }
+
+    /// <summary>Escape hatch (/navi boss): treat any fight as a boss fight.</summary>
+    public bool ForceBossFight { get; set; }
+
+    /// <summary>The boss she is fighting right now (null outside a boss fight).</summary>
+    public HostileDot? Boss { get; private set; }
+
+
+    /// <summary>The last problem the scan ran into (empty if none).</summary>
+    public string LastError { get; private set; } = string.Empty;
 
     /// <summary>True while you are fighting an enemy that looks like a boss (much more HP than you, in combat).</summary>
     public bool InBossFight { get; private set; }
@@ -139,6 +157,7 @@ public sealed class BossRadar
         if (player == null)
         {
             InBossFight = false;
+            Boss = null;
             return;
         }
 
@@ -146,47 +165,179 @@ public sealed class BossRadar
         PlayerY = player.Position.Y;
         PlayerYaw = player.Rotation;
 
-        var bossNow = false;
-        var minBossHp = Math.Max(1u, player.MaxHp) * BossHpRatio;
-        var reach = Math.Max(10, config.RadarRangeMeters) + 25f; // a little beyond the radar: big areas start outside it
+        const float reach = 55f; // how far around you she looks
         foreach (var obj in objectTable)
         {
-            if (obj is not IBattleNpc npc || npc.IsDead)
-                continue;
-
-            var hostile = (npc.StatusFlags & StatusFlags.Hostile) != 0;
-            if (!hostile)
+            try
             {
-                // Many area attacks of boss fights are cast by invisible "helper" actors: they have no name and are not enemies
-                // you can target. They count; allies and named non-enemies do not.
-                var ally = (npc.StatusFlags & (StatusFlags.PartyMember | StatusFlags.AllianceMember | StatusFlags.Friend)) != 0;
-                if (ally || !string.IsNullOrWhiteSpace(npc.Name.TextValue))
+                if (obj is not IBattleNpc npc || npc.IsDead)
                     continue;
+
+                var hostile = (npc.StatusFlags & StatusFlags.Hostile) != 0;
+                if (!hostile)
+                {
+                    // Many area attacks of boss fights are cast by invisible "helper" actors: they have no name and are not enemies
+                    // you can target. They count; allies and named non-enemies do not.
+                    var ally = (npc.StatusFlags & (StatusFlags.PartyMember | StatusFlags.AllianceMember | StatusFlags.Friend)) != 0;
+                    if (ally || !string.IsNullOrWhiteSpace(npc.Name.TextValue))
+                        continue;
+                }
+
+                var pos = new Vector2(npc.Position.X, npc.Position.Z);
+                if (Vector2.Distance(pos, PlayerPos) > reach)
+                    continue;
+
+                if (hostile)
+                {
+                    var engaged = (npc.StatusFlags & StatusFlags.InCombat) != 0;
+                    hostiles.Add(new HostileDot(pos, npc.IsCasting, npc.Name.TextValue, npc.EntityId, npc.MaxHp, engaged));
+                }
+
+                if (!npc.IsCasting || npc.CastActionType != 1)
+                    continue;
+
+                var cast = Build(npc, player);
+                casts.Add(cast);
+                Record(cast);
             }
-
-            var pos = new Vector2(npc.Position.X, npc.Position.Z);
-            if (Vector2.Distance(pos, PlayerPos) > reach)
-                continue;
-
-            if (hostile)
+            catch (Exception ex)
             {
-                var engaged = (npc.StatusFlags & StatusFlags.InCombat) != 0;
-                hostiles.Add(new HostileDot(pos, npc.IsCasting, npc.Name.TextValue, npc.EntityId, npc.MaxHp, engaged));
-                if (engaged && npc.MaxHp >= minBossHp)
-                    bossNow = true;
+                // One odd actor must never stop the whole scan.
+                LastError = ex.GetType().Name + ": " + ex.Message;
+                if (!errorLogged)
+                {
+                    errorLogged = true;
+                    log.Error(ex, "The radar scan hit a problem.");
+                }
             }
-
-            if (!npc.IsCasting || npc.CastActionType != 1)
-                continue;
-
-            var cast = Build(npc, player);
-            casts.Add(cast);
-            Record(cast);
         }
 
+        MarkSpreads();
+        DetectBoss(player);
+    }
+
+    /// <summary>When the same attack is aimed at three or more different players at once, everyone was marked: a spread.</summary>
+    private void MarkSpreads()
+    {
+        foreach (var group in casts.Where(c => c.CastType == 2 && c.Range > 0 && c.Range < RaidwideRange && !string.IsNullOrEmpty(c.TargetName)).GroupBy(c => c.ActionId))
+        {
+            var members = group.ToList();
+            if (members.Select(c => c.TargetName).Distinct().Count() < 3)
+                continue;
+
+            foreach (var c in members)
+            {
+                c.Kind = Archetype.Spread;
+                // standing inside somebody else's circle is the mistake in a spread
+                c.PlayerInside = !c.TargetsMe && c.IsCircle && Vector2.Distance(PlayerPos, c.Center) <= c.Radius;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Is this a boss fight? Inside a duty: the enemy in combat is alone, or has much more HP than the others in combat
+    /// (a pack of ordinary enemies does not count). Outside duties: an enemy with far more HP than you. Your own HP does not
+    /// matter inside duties, so playing without level sync works too.
+    /// </summary>
+    private void DetectBoss(IPlayerCharacter player)
+    {
+        uint top = 0, second = 0;
+        HostileDot? topDot = null;
+        var engagedCount = 0;
+        var casting = 0;
+        foreach (var h in hostiles)
+        {
+            if (h.Casting)
+                casting++;
+            if (!h.InCombat || h.MaxHp == 0)
+                continue;
+
+            engagedCount++;
+            if (h.MaxHp > top)
+            {
+                second = top;
+                top = h.MaxHp;
+                topDot = h;
+            }
+            else if (h.MaxHp > second)
+            {
+                second = h.MaxHp;
+            }
+        }
+
+        var minBossHp = Math.Max(1u, player.MaxHp) * BossHpRatio;
+        var byHp = engagedCount > 0 && top >= minBossHp;
+        var byDuty = InDuty && engagedCount > 0 && (engagedCount == 1 || top >= second * 2.5f);
+        var forced = ForceBossFight && engagedCount > 0;
+        var bossNow = byHp || byDuty || forced;
+
         if (bossNow)
+        {
             lastBossSeen = elapsed;
+            Boss = topDot;
+        }
+
         InBossFight = elapsed - lastBossSeen < BossGraceSeconds;
+        if (!InBossFight)
+            Boss = null;
+
+        if (Recording && engagedCount > 0 && elapsed - lastDetectLog >= 3f)
+        {
+            lastDetectLog = elapsed;
+            LogDetection(engagedCount, topDot?.Name ?? "-", top, second, player.MaxHp, byHp, byDuty, forced, bossNow);
+        }
+    }
+
+    // ---------------------------------------------------------------- recording
+
+    /// <summary>Starts or stops writing what the radar sees to files (the file is created right away).</summary>
+    public void SetRecording(bool on)
+    {
+        Recording = on;
+        if (!on)
+            return;
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(logPath) ?? ".");
+            if (!File.Exists(logPath))
+                File.WriteAllText(logPath, CastLogHeader + Environment.NewLine, Encoding.UTF8);
+        }
+        catch (Exception ex)
+        {
+            log.Error(ex, "Could not create the boss log.");
+        }
+    }
+
+    private void LogDetection(int engaged, string topName, uint top, uint second, uint playerMaxHp, bool byHp, bool byDuty, bool forced, bool boss)
+    {
+        try
+        {
+            var path = Path.Combine(Path.GetDirectoryName(logPath) ?? ".", "bossdetect.csv");
+            var sb = new StringBuilder();
+            if (!File.Exists(path))
+                sb.AppendLine("time,territory,inDuty,playerMaxHp,engagedEnemies,topEnemy,topHp,secondHp,byHp,byDuty,forced,isBossFight");
+
+            sb.Append(DateTime.Now.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)).Append(',')
+                .Append(clientState.TerritoryType).Append(',')
+                .Append(InDuty ? 1 : 0).Append(',')
+                .Append(playerMaxHp).Append(',')
+                .Append(engaged).Append(',')
+                .Append(Csv(topName)).Append(',')
+                .Append(top).Append(',')
+                .Append(second).Append(',')
+                .Append(byHp ? 1 : 0).Append(',')
+                .Append(byDuty ? 1 : 0).Append(',')
+                .Append(forced ? 1 : 0).Append(',')
+                .Append(boss ? 1 : 0)
+                .AppendLine();
+
+            File.AppendAllText(path, sb.ToString(), Encoding.UTF8);
+        }
+        catch (Exception ex)
+        {
+            log.Error(ex, "Could not write the detection log.");
+        }
     }
 
     private RadarCast Build(IBattleNpc npc, IPlayerCharacter player)
@@ -209,6 +360,7 @@ public sealed class BossRadar
             cast.CastType = action.CastType;
             cast.Range = action.EffectRange;
             cast.Width = action.XAxisModifier;
+            cast.Pushes = ReadAffectsPosition(action);
         }
 
         // Who is it aimed at?
@@ -265,7 +417,7 @@ public sealed class BossRadar
                 else if (c.Range > 0 && c.TargetPos.HasValue)
                 {
                     c.Kind = Archetype.CircleOnTargetOther;
-                    SetCircle(c, c.TargetPos.Value, c.Range + PlayerHitbox, inside: true);
+                    SetCircle(c, c.TargetPos.Value, c.Range + PlayerHitbox, inside: false); // may be a stack: no alarm
                 }
                 else if (c.Range > 0 && c.CastLocation.HasValue)
                 {
@@ -330,6 +482,21 @@ public sealed class BossRadar
                 c.Kind = Archetype.Unknown;
                 break;
         }
+    }
+
+    private static PropertyInfo? affectsPositionProperty;
+    private static bool affectsPositionSearched;
+
+    /// <summary>Whether the game flags this action as one that moves players (knock-backs, pulls, dashes). Read by name.</summary>
+    private static bool ReadAffectsPosition(object action)
+    {
+        if (!affectsPositionSearched)
+        {
+            affectsPositionSearched = true;
+            affectsPositionProperty = action.GetType().GetProperty("AffectsPosition");
+        }
+
+        return affectsPositionProperty?.GetValue(action) is true;
     }
 
     private static FieldInfo? castLocationField;
@@ -413,66 +580,6 @@ public sealed class BossRadar
         c.PlayerInside = inside && Vector2.Distance(PlayerPos, center) <= radius;
     }
 
-    /// <summary>Draws the known attack areas on the floor (experimental: compare them with the game's own markers).</summary>
-    public void DrawFloor(IGameGui gameGui)
-    {
-        if (!HasPlayer)
-            return;
-
-        var dl = ImGui.GetBackgroundDrawList();
-        foreach (var c in casts)
-        {
-            if (!c.HasZone || c.Total < 1f)
-                continue;
-
-            var col = ImGui.ColorConvertFloat4ToU32(c.PlayerInside ? new Vector4(1f, 0.2f, 0.2f, 0.95f) : new Vector4(1f, 0.65f, 0.15f, 0.85f));
-
-            if (c.IsCircle)
-            {
-                const int segments = 48;
-                Vector2? previous = null;
-                Vector2 first = default;
-                for (var i = 0; i <= segments; i++)
-                {
-                    var a = i * MathF.Tau / segments;
-                    var world = c.Center + new Vector2(MathF.Cos(a), MathF.Sin(a)) * c.Radius;
-                    if (gameGui.WorldToScreen(new Vector3(world.X, PlayerY, world.Y), out var screen))
-                    {
-                        if (previous.HasValue)
-                            dl.AddLine(previous.Value, screen, col, 3f);
-                        previous = screen;
-                        if (i == 0)
-                            first = screen;
-                    }
-                    else
-                    {
-                        previous = null;
-                    }
-                }
-
-                _ = first;
-            }
-            else if (c.IsRect)
-            {
-                var side = new Vector2(-c.RectForward.Y, c.RectForward.X) * c.RectHalfWidth;
-                var fwd = c.RectForward * c.RectLength;
-                Vector2[] corners =
-                {
-                    c.RectOrigin + side, c.RectOrigin + side + fwd, c.RectOrigin - side + fwd, c.RectOrigin - side,
-                };
-
-                for (var i = 0; i < 4; i++)
-                {
-                    var a = corners[i];
-                    var b = corners[(i + 1) % 4];
-                    if (gameGui.WorldToScreen(new Vector3(a.X, PlayerY, a.Y), out var sa) &&
-                        gameGui.WorldToScreen(new Vector3(b.X, PlayerY, b.Y), out var sb))
-                        dl.AddLine(sa, sb, col, 3f);
-                }
-            }
-        }
-    }
-
     // ---------------------------------------------------------------- recording (so specific tips can be written from real fights)
 
     private void Record(RadarCast cast)
@@ -495,7 +602,7 @@ public sealed class BossRadar
             Directory.CreateDirectory(Path.GetDirectoryName(logPath) ?? ".");
             var sb = new StringBuilder();
             if (!File.Exists(logPath))
-                sb.AppendLine("territory,boss,actionId,actionName,actionNameEn,castType,range,width,castSeconds,targetsMe,archetype");
+                sb.AppendLine(CastLogHeader);
 
             sb.Append(territory).Append(',')
                 .Append(Csv(cast.CasterName)).Append(',')

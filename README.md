@@ -30,26 +30,30 @@ and plays a short "Hey!" sound every 30 seconds, with a speech bubble.
   - **Healer:** tells you which ally needs healing and flies to that ally's name in the party list; when several allies
     need healing at once she names them all and flies next to those names.
   - **DPS:** only your own HP and mana.
-- **Boss fights (own tab in the settings, every part can be switched on or off separately):**
-  - a small **radar**: you, the enemies, and the attack areas that are coming. It can sit **right on top of the game's
-    minimap** (only during boss fights; you can fine-tune its position and size in the settings) or in its own window;
-  - the fairy says **what is coming and how to deal with it**, in one short sentence, by type of attack
-    (area around the boss, line in front of it, cone, damage to everyone, heavy hit on one target...);
-  - when you are **standing inside** an area we can calculate (circles and lines), she warns you right away and tells
-    you which way to move;
-  - optional: draw those areas on the floor (experimental, compare them with the game's own markers).
-  - **She learns each boss.** The first time she fights a boss she says so once ("this is my first time against him, I'm
+- **Boss fights (own tab in the settings; every part can be switched on or off separately).** Only in boss fights, the fairy
+  reads what the enemy is casting and gives one short tip for your role:
+  - an area on the floor or around the boss: "get out of the red area", and she warns you right away if you are standing in it;
+  - a line or a cone in front of the boss: "step to the side / stay behind it" (the tank is told to turn the boss away from
+    the group, the healer to heal from the side);
+  - damage to everyone or a heavy hit on one target: "get ready for damage";
+  - an ally was marked: "stay away from them, or move in close if it is a group hit", and "everyone was marked: spread out";
+  - an attack that can push or pull you: "watch the edge!".
+  She does not recognise individual bosses by name: she reads the type of attack the game reports, so she cannot know every
+  mechanic of every fight. `/navi boss` makes every fight count as a boss fight (if she does not recognise one).
+  `/navi record` saves every enemy attack she sees to a file, so tips for one specific attack can be added in
+  `Assets/mechanics.json` (`[ { "action": 12345, "tip": { "pt": "...", "en": "..." } } ]`).
+- **She learns each boss.** The first time she fights a boss she says so once ("this is my first time against him, I'm
   scared but I'll do my best") and starts a small file for it. In every fight she notes which attacks come, when
   (counted from the pull) and whether they hurt you or knocked you down. From the next fight on she announces an
   attack a few seconds **before** it starts and reminds you which ones hurt you. Everything is stored on your
   computer (`pluginConfigs/NaviFantasy/learned/`) and can be erased from the settings.
   She also notes **where you were standing** when each attack landed and whether you got hurt, and learns from that
   without needing to understand the attack: "last time, staying behind the boss worked", "last time, staying close to
-  Rin worked", or a **green mark on the radar** where you were safe last time. She says it as what happened last time,
+  Rin worked". She says it as what happened last time,
   never as a promise.
   Attacks aimed at a spot on the floor are now located with the position the game stores for the cast.
   The tips are generic. Tips for one specific attack can be added in `Assets/mechanics.json`
-  (`[ { "action": 12345, "tip": { "pt": "...", "en": "..." } } ]`). `/navi record` saves every enemy attack you meet to
+  (`[ { "action": 12345, "tip": { "pt": "...", "en": "..." } } ]`). `/navi boss` makes every fight count as a boss fight (if she does not recognise one). `/navi record` saves every enemy attack you meet to
   a file, so tips can be written from real data.
 - **Curiosities:** for every hour spent in a safe area (the main cities and residential districts, out of combat)
   she tells a random "Did you know?" fact (100 facts, none repeats until all were told). The hour counter pauses
@@ -74,7 +78,7 @@ It is also a love letter to a certain annoying and very useful fairy.
 - `/navi status` shows what she detected: name, job, role, HP/MP, group, PvP.
 - `/navi test <hp|mp|heal|tank|boss|fact|daily|mail|water>` plays a sample alert so you can see it without waiting for the real thing.
 - `/navi roulettes` lists the roulettes and whether today's bonus is done; `/navi mail` shows what the mail detector sees.
-- `/navi radar` shows or hides the radar window; `/navi record` records enemy attacks.
+- `/navi boss` makes every fight count as a boss fight; `/navi record` records the enemy attacks she sees.
 - `/ykff14` ("You Know FF14") makes her tell a random curiosity right now.
 
 ## Build (developers)
