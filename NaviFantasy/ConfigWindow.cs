@@ -2,6 +2,7 @@ using System;
 using System.Numerics;
 using System.Collections.Generic;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.ImGuiFileDialog;
 using Dalamud.Interface.Windowing;
 
 namespace NaviFantasy;
@@ -156,6 +157,9 @@ public sealed class ConfigWindow : Window
 
         ImGui.Separator();
         DrawColor();
+
+        ImGui.Separator();
+        DrawPenumbra();
     }
 
     private string hexInput = string.Empty; // what is in the hex box while it is being typed in
@@ -198,6 +202,74 @@ public sealed class ConfigWindow : Window
             hexEditing = false;
             save();
         }
+    }
+
+    /// <summary>Set by the plugin: the Penumbra mod and the other players' fairies.</summary>
+    public PenumbraMod? Penumbra { get; set; }
+    public RemoteFairies? Others { get; set; }
+    public Action<Action> OnFramework { get; set; } = action => action();
+
+    private (string Key, string Arg) penumbraStatus = (string.Empty, string.Empty);
+    private bool showTutorial;
+
+    /// <summary>The folder picker; the plugin draws it every frame.</summary>
+    public FileDialogManager Dialogs { get; } = new();
+
+    private void DrawPenumbra()
+    {
+        if (Penumbra == null || Others == null)
+            return;
+
+        ImGui.TextUnformatted("Penumbra");
+        Toggle("pen_enable", config.ShowOtherFairies, v => config.ShowOtherFairies = v, "others");
+
+        if (ImGui.Button($"{Loc.Get("pen_create")}##pencreate"))
+        {
+            Dialogs.OpenFolderDialog(Loc.Get("pen_pick"), (ok, folder) =>
+            {
+                if (!ok)
+                    return;
+
+                OnFramework(() =>
+                {
+                    penumbraStatus = Penumbra.Create(folder);
+                    save();
+                });
+            }, Penumbra.RootDirectory());
+        }
+
+        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + 420f);
+        ImGui.TextDisabled(Loc.Get("pen_howto"));
+
+        var path = config.PenumbraModPath;
+        ImGui.SetNextItemWidth(320f);
+        if (ImGui.InputText($"{Loc.Get("pen_path")}##penpath", ref path, 260))
+            config.PenumbraModPath = path;
+        if (ImGui.IsItemDeactivatedAfterEdit())
+            save();
+
+        if (ImGui.Button($"{Loc.Get("pen_apply")}##penapply"))
+        {
+            OnFramework(() =>
+            {
+                penumbraStatus = Penumbra.Apply();
+                save();
+            });
+        }
+
+        if (penumbraStatus.Key.Length > 0)
+            ImGui.TextUnformatted(Loc.Get(penumbraStatus.Key, penumbraStatus.Arg));
+
+        ImGui.TextDisabled(Loc.Get(Others.OwnModActive ? "pen_own_on" : "pen_own_off"));
+        ImGui.TextDisabled(Loc.Get("pen_count", Others.Count));
+
+        // Kept at the very bottom.
+        ImGui.Separator();
+        if (ImGui.SmallButton("Tutorial##pentutorial"))
+            showTutorial = !showTutorial;
+        if (showTutorial)
+            ImGui.TextUnformatted(Loc.Get("pen_tutorial"));
+        ImGui.PopTextWrapPos();
     }
 
     private bool ChannelSlider(string label, ref int value, Vector4 background)

@@ -1,0 +1,202 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using Dalamud.Game.ClientState.Conditions;
+using Dalamud.Game.ClientState.Objects.SubKinds;
+using Dalamud.Game.ClientState.Objects.Types;
+using Dalamud.Plugin.Services;
+using FFXIVClientStructs.FFXIV.Client.Game.Object;
+
+namespace NaviFantasy;
+
+/// <summary>The fairies of nearby paired players: only their looks and movements, never a sound or a message.</summary>
+public sealed unsafe class RemoteFairies : IDisposable
+{
+    private const float Range = 40f;      // yalms
+    private const int MaxFairies = 8;
+    private const float ReadEvery = 0.5f; // one player at a time, to stay light
+
+    private sealed class Remote(FairyRenderer fairy)
+    {
+        public readonly FairyRenderer Fairy = fairy;
+        public FairyLook Look;
+        public uint ChocoboId; // the chocobo we hid for this player (0 = none)
+    }
+
+    private readonly Configuration config;
+    private readonly IObjectTable objectTable;
+    private readonly IClientState clientState;
+    private readonly ICondition condition;
+    private readonly IGameGui gameGui;
+    private readonly IFramework framework;
+    private readonly ChocoboSkin actions;
+    private readonly PenumbraMod mod;
+    private readonly Func<Func<IGameObject?>, FairyRenderer> createFairy;
+    private readonly Dictionary<uint, Remote> remotes = new(); // by player entity id
+    private float readTimer;
+    private int nextToRead;
+
+    public RemoteFairies(Configuration config, IObjectTable objectTable, IClientState clientState, ICondition condition,
+        IGameGui gameGui, IFramework framework, ChocoboSkin actions, PenumbraMod mod, Func<Func<IGameObject?>, FairyRenderer> createFairy)
+    {
+        this.config = config;
+        this.objectTable = objectTable;
+        this.clientState = clientState;
+        this.condition = condition;
+        this.gameGui = gameGui;
+        this.framework = framework;
+        this.actions = actions;
+        this.mod = mod;
+        this.createFairy = createFairy;
+        framework.Update += OnUpdate;
+        actions.ActionSeen += OnAction;
+    }
+
+    /// <summary>How many other players' fairies are on screen.</summary>
+    public int Count => remotes.Count;
+
+    /// <summary>True while your own character is carrying the mod.</summary>
+    public bool OwnModActive { get; private set; }
+
+    private bool Visible => !clientState.IsPvP && !clientState.IsGPosing && !gameGui.GameUiHidden
+        && !condition[ConditionFlag.OccupiedInCutSceneEvent] && !condition[ConditionFlag.WatchingCutscene]
+        && !condition[ConditionFlag.BetweenAreas];
+
+    private void OnUpdate(IFramework f)
+    {
+        var me = objectTable.LocalPlayer;
+        if (me == null || !Visible)
+        {
+            Clear();
+            return;
+        }
+
+        readTimer -= (float)f.UpdateDelta.TotalSeconds;
+        if (readTimer <= 0f)
+        {
+            readTimer = ReadEvery;
+            ReadNext(me);
+        }
+
+        foreach (var (playerId, remote) in remotes.ToList())
+        {
+            if (objectTable.SearchByEntityId(playerId) is not { } player || Vector3.Distance(player.Position, me.Position) > Range)
+            {
+                Remove(playerId);
+                continue;
+            }
+
+            var chocobo = remote.Look.Chocobo ? Chocobo(playerId) : null;
+            if (remote.ChocoboId != 0 && remote.ChocoboId != chocobo?.EntityId)
+                Show(remote);
+
+            if (chocobo != null)
+            {
+                ((GameObject*)chocobo.Address)->RenderFlags |= VisibilityFlags.Model;
+                remote.ChocoboId = chocobo.EntityId;
+            }
+
+            remote.Fairy.CompanionAnchor = chocobo?.Position;
+            remote.Fairy.CompanionCasting = chocobo is IBattleChara { IsCasting: true };
+        }
+    }
+
+    private IGameObject? Chocobo(uint ownerId)
+        => objectTable.FirstOrDefault(o => o is IBattleNpc npc && npc.OwnerId == ownerId && (byte)npc.BattleNpcKind == 3); // 3 = chocobo companion
+
+    private void ReadNext(IGameObject me)
+    {
+        if (!config.ShowOtherFairies)
+        {
+            OwnModActive = mod.Read(0) != null;
+            Clear();
+            return;
+        }
+
+        var players = objectTable.OfType<IPlayerCharacter>()
+            .Where(p => p.EntityId != me.EntityId && Vector3.Distance(p.Position, me.Position) <= Range)
+            .ToList();
+
+        // Your own mod takes one turn of the round too.
+        nextToRead = (nextToRead + 1) % (players.Count + 1);
+        if (nextToRead == players.Count)
+        {
+            OwnModActive = mod.Read(0) != null;
+            return;
+        }
+
+        var player = players[nextToRead];
+        var look = mod.Read(player.ObjectIndex);
+        if (look == null)
+        {
+            Remove(player.EntityId);
+            return;
+        }
+
+        if (!remotes.TryGetValue(player.EntityId, out var remote))
+        {
+            if (remotes.Count >= MaxFairies)
+                return;
+
+            var id = player.EntityId;
+            remotes[id] = remote = new Remote(createFairy(() => objectTable.SearchByEntityId(id)));
+        }
+
+        remote.Look = look.Value;
+        remote.Fairy.ColorOverride = look.Value.ColorHex;
+    }
+
+    private void OnAction(uint casterId, uint targetId)
+    {
+        foreach (var (playerId, remote) in remotes)
+        {
+            if (remote.ChocoboId == 0 || remote.ChocoboId != casterId)
+                continue;
+
+            if (targetId == casterId || targetId == playerId)
+                remote.Fairy.Circle();
+            else if (objectTable.SearchByEntityId(targetId) is { } target)
+                remote.Fairy.Lunge(target.Position);
+        }
+    }
+
+    public void Draw(float dt)
+    {
+        if (!config.ShowOtherFairies)
+            return;
+
+        foreach (var remote in remotes.Values)
+            remote.Fairy.Draw(dt);
+    }
+
+    /// <summary>Gives a hidden chocobo back.</summary>
+    private void Show(Remote remote)
+    {
+        if (remote.ChocoboId == 0)
+            return;
+
+        if (objectTable.SearchByEntityId(remote.ChocoboId) is { } chocobo)
+            ((GameObject*)chocobo.Address)->RenderFlags &= ~VisibilityFlags.Model;
+        remote.ChocoboId = 0;
+    }
+
+    private void Remove(uint playerId)
+    {
+        if (remotes.Remove(playerId, out var remote))
+            Show(remote);
+    }
+
+    private void Clear()
+    {
+        foreach (var playerId in remotes.Keys.ToList())
+            Remove(playerId);
+    }
+
+    public void Dispose()
+    {
+        framework.Update -= OnUpdate;
+        actions.ActionSeen -= OnAction;
+        framework.RunOnFrameworkThread(Clear).Wait(1000);
+    }
+}

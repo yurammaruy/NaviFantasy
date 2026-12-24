@@ -1,0 +1,274 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using Dalamud.Plugin;
+using Dalamud.Plugin.Services;
+
+namespace NaviFantasy;
+
+/// <summary>What a player's fairy looks like. Nothing else travels: no name, no messages, no sounds.</summary>
+/// <param name="ColorHex">"#RRGGBB", or blank for the original colour.</param>
+/// <param name="Chocobo">True if she takes the place of the chocobo companion.</param>
+public readonly record struct FairyLook(string ColorHex, bool Chocobo);
+
+/// <summary>
+/// The "messenger" mod. Penumbra mods only replace game files, so the look is written at the end of a copy of one of the
+/// character's own materials. Sync plugins send that file to paired players, whose Navi Fantasy reads it back.
+/// </summary>
+public sealed class PenumbraMod
+{
+    public const string ModName = "NaviFantasy Aparencia";
+    private const string Magic = "NAVIFY01";
+    private const int TagLength = 16; // magic (8) + colour (6) + mode (1) + '\n'
+
+    private readonly IDataManager dataManager;
+    private readonly Configuration config;
+    private readonly IDalamudPluginInterface pluginInterface;
+    private readonly Dictionary<string, FairyLook?> cache = new(StringComparer.OrdinalIgnoreCase);
+
+    public PenumbraMod(IDalamudPluginInterface pluginInterface, IDataManager dataManager, Configuration config)
+    {
+        this.pluginInterface = pluginInterface;
+        this.dataManager = dataManager;
+        this.config = config;
+    }
+
+    /// <summary>Files a character has loaded: actual path -> game paths. Null if Penumbra is not there. Framework thread only.</summary>
+    private Dictionary<string, HashSet<string>>? Resources(ushort objectIndex)
+    {
+        try
+        {
+            var result = pluginInterface
+                .GetIpcSubscriber<ushort[], Dictionary<string, HashSet<string>>?[]>("Penumbra.GetGameObjectResourcePaths.V5")
+                .InvokeFunc(new[] { objectIndex });
+            return result is { Length: > 0 } ? result[0] : null;
+        }
+        catch (Exception)
+        {
+            return null; // Penumbra not installed or not ready
+        }
+    }
+
+    /// <summary>The fairy that the character at this index carries, if any.</summary>
+    public FairyLook? Read(ushort objectIndex)
+    {
+        var resources = Resources(objectIndex);
+        if (resources == null)
+            return null;
+
+        foreach (var path in resources.Keys)
+        {
+            if (!path.EndsWith(".mtrl", StringComparison.OrdinalIgnoreCase) || !Path.IsPathRooted(path))
+                continue;
+
+            if (!cache.TryGetValue(path, out var look))
+                cache[path] = look = ReadTag(path);
+            if (look != null)
+                return look;
+        }
+
+        return null;
+    }
+
+    private static FairyLook? ReadTag(string path)
+    {
+        try
+        {
+            using var stream = File.OpenRead(path);
+            if (stream.Length < TagLength)
+                return null;
+
+            stream.Seek(-TagLength, SeekOrigin.End);
+            var bytes = new byte[TagLength];
+            stream.ReadExactly(bytes);
+            var tag = Encoding.ASCII.GetString(bytes);
+            if (!tag.StartsWith(Magic, StringComparison.Ordinal))
+                return null;
+
+            var color = tag.Substring(8, 6);
+            return new FairyLook(FairyColor.TryParse(color, out _) ? "#" + color : string.Empty, tag[14] == 'C');
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    // ------------------------------------------------------------------ export
+
+    /// <summary>Penumbra's mod folder ("Root Directory"), or null if it cannot be asked.</summary>
+    public string? RootDirectory()
+    {
+        try
+        {
+            var root = pluginInterface.GetIpcSubscriber<string>("Penumbra.GetModDirectory").InvokeFunc();
+            return string.IsNullOrWhiteSpace(root) ? null : root;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private static string Clean(string path) => path.Trim().Trim('"').TrimEnd('\\', '/');
+
+    private static bool SameFolder(string a, string b)
+        => string.Equals(Path.GetFullPath(Clean(a)), Path.GetFullPath(Clean(b)), StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsOurMod(string folder)
+    {
+        var meta = Path.Combine(folder, "meta.json");
+        return File.Exists(meta) && File.ReadAllText(meta).Contains(ModName);
+    }
+
+    /// <summary>Creates the mod inside the chosen Penumbra folder. Framework thread only. Returns a Loc key and its argument.</summary>
+    public (string Key, string Arg) Create(string chosen)
+    {
+        try
+        {
+            chosen = Clean(chosen);
+            if (chosen.Length == 0 || !Directory.Exists(chosen))
+                return ("pen_badpath", string.Empty);
+
+            // Picking the mod's own folder is fine too.
+            if (IsOurMod(chosen) && Path.GetDirectoryName(chosen) is { Length: > 0 } parent)
+                chosen = parent;
+
+            // Penumbra only reads the folders directly inside its own one.
+            var root = RootDirectory();
+            if (root != null && !SameFolder(chosen, root))
+                return ("pen_wrongroot", root);
+
+            var resources = Resources(0);
+            if (resources == null)
+                return ("pen_nopenumbra", string.Empty);
+
+            var folder = Path.Combine(chosen, ModName);
+            var gamePath = CurrentGamePath(folder) ?? FreeGamePath(resources);
+            if (gamePath == null)
+                return ("pen_nofile", string.Empty);
+
+            Directory.CreateDirectory(folder);
+            var meta = new Dictionary<string, object>
+            {
+                ["FileVersion"] = 3,
+                ["Name"] = ModName,
+                ["Author"] = "Navi Fantasy",
+                ["Description"] = "Requer / Requires: Penumbra, Glamourer, PlayerSync / Lightless Sync, Navi Fantasy.",
+                ["Version"] = "1.0",
+                ["Website"] = "https://github.com/yurammaruy/NaviFantasy",
+                ["ModTags"] = Array.Empty<string>(),
+            };
+            File.WriteAllText(Path.Combine(folder, "meta.json"), JsonSerializer.Serialize(meta));
+            if (!Write(folder, gamePath))
+                return ("pen_nofile", string.Empty);
+
+            config.PenumbraModPath = folder;
+            Register();
+            return ("pen_created", folder);
+        }
+        catch (Exception ex)
+        {
+            return ("pen_error", ex.Message);
+        }
+    }
+
+    /// <summary>Rewrites the installed mod with the current look. Framework thread only.</summary>
+    public (string Key, string Arg) Apply()
+    {
+        try
+        {
+            var folder = Clean(config.PenumbraModPath);
+            if (folder.Length == 0)
+                return ("pen_badpath", string.Empty);
+
+            // The user typed Penumbra's folder itself (e.g. to fix a wrong one): create the mod there.
+            if (!IsOurMod(folder))
+                return RootDirectory() is { } root && Directory.Exists(folder) && SameFolder(folder, root)
+                    ? Create(folder)
+                    : ("pen_badpath", string.Empty);
+
+            var gamePath = CurrentGamePath(folder);
+            if (gamePath == null || !Write(folder, gamePath))
+                return ("pen_nofile", string.Empty);
+
+            return Register() ? ("pen_applied", string.Empty) : ("pen_nopenumbra", string.Empty);
+        }
+        catch (Exception ex)
+        {
+            return ("pen_error", ex.Message);
+        }
+    }
+
+    /// <summary>Makes Penumbra add or reload the mod and redraws your character.</summary>
+    private bool Register()
+    {
+        try
+        {
+            pluginInterface.GetIpcSubscriber<string, int>("Penumbra.AddMod.V5").InvokeFunc(ModName);
+            pluginInterface.GetIpcSubscriber<string, string, int>("Penumbra.ReloadMod.V5").InvokeFunc(ModName, ModName);
+            pluginInterface.GetIpcSubscriber<int, int, object>("Penumbra.RedrawObject.V5").InvokeAction(0, 0);
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>The game file an existing copy of the mod already replaces.</summary>
+    private static string? CurrentGamePath(string folder)
+    {
+        var defaultMod = Path.Combine(folder, "default_mod.json");
+        if (!File.Exists(defaultMod))
+            return null;
+
+        using var json = JsonDocument.Parse(File.ReadAllText(defaultMod));
+        return json.RootElement.TryGetProperty("Files", out var files)
+            ? files.EnumerateObject().Select(p => p.Name).FirstOrDefault()
+            : null;
+    }
+
+    /// <summary>A material of the face (or hair) that no other mod replaces: loaded as long as the character is visible.</summary>
+    private static string? FreeGamePath(Dictionary<string, HashSet<string>> resources)
+    {
+        var vanilla = resources
+            .SelectMany(r => r.Value.Where(game => string.Equals(r.Key.Replace('\\', '/'), game, StringComparison.OrdinalIgnoreCase)))
+            .Where(game => game.EndsWith(".mtrl", StringComparison.OrdinalIgnoreCase) && game.StartsWith("chara/human/", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        return vanilla.FirstOrDefault(p => p.Contains("/obj/face/") && p.Contains("_iri"))
+               ?? vanilla.FirstOrDefault(p => p.Contains("/obj/face/"))
+               ?? vanilla.FirstOrDefault(p => p.Contains("/obj/hair/"));
+    }
+
+    private bool Write(string folder, string gamePath)
+    {
+        var original = dataManager.GetFile(gamePath)?.Data;
+        if (original == null)
+            return false;
+
+        var color = FairyColor.TryParse(config.ColorHex, out _) ? config.ColorHex.Trim().TrimStart('#') : "------";
+        var mode = config.ChocoboAsNavi ? 'C' : 'P';
+        var tag = Encoding.ASCII.GetBytes($"{Magic}{color}{mode}\n");
+
+        // A new file name for every look, so nothing keeps showing a cached one.
+        var name = $"navi_{(color == "------" ? "original" : color)}_{mode}.mtrl";
+        foreach (var old in Directory.GetFiles(folder, "navi_*.mtrl"))
+            File.Delete(old);
+        File.WriteAllBytes(Path.Combine(folder, name), original.Concat(tag).ToArray());
+
+        var mod = new Dictionary<string, object>
+        {
+            ["Name"] = string.Empty,
+            ["Priority"] = 0,
+            ["Files"] = new Dictionary<string, string> { [gamePath] = name },
+            ["FileSwaps"] = new Dictionary<string, string>(),
+            ["Manipulations"] = Array.Empty<object>(),
+        };
+        File.WriteAllText(Path.Combine(folder, "default_mod.json"), JsonSerializer.Serialize(mod));
+        return true;
+    }
+}

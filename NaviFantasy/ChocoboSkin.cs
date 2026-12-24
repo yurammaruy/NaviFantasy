@@ -55,6 +55,9 @@ public sealed unsafe class ChocoboSkin : IDisposable
         }
     }
 
+    /// <summary>Any action seen in the world: (caster entity id, target entity id).</summary>
+    public event Action<uint, uint>? ActionSeen;
+
     /// <summary>Where the replaced chocobo is (null = nothing is being replaced).</summary>
     public Vector3? Position { get; private set; }
 
@@ -98,6 +101,9 @@ public sealed unsafe class ChocoboSkin : IDisposable
 
         try
         {
+            if (header != null)
+                ActionSeen?.Invoke(casterEntityId, header->AnimationTargetId.ObjectId);
+
             if (hiddenId == 0 || casterEntityId != hiddenId || header == null)
                 return;
 

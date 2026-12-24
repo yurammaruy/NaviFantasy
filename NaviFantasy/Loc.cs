@@ -237,6 +237,142 @@ public static class Loc
             "Meine LP sind niedrig.",
             "Mes PV sont bas.",
         },
+        ["pen_enable"] = new[]
+        {
+            "Ativar: ver as fadas de outros jogadores",
+            "Enable: see other players' fairies",
+            "有効化：他のプレイヤーの妖精を表示",
+            "Aktivieren: Feen anderer Spieler sehen",
+            "Activer : voir les fées des autres joueurs",
+        },
+        ["pen_create"] = new[]
+        {
+            "Gerar mod para o Penumbra",
+            "Create Penumbra mod",
+            "Penumbra用のModを作成",
+            "Penumbra-Mod erstellen",
+            "Créer le mod Penumbra",
+        },
+        ["pen_howto"] = new[]
+        {
+            "Escolha a pasta principal de mods do Penumbra. O mod é criado lá dentro.",
+            "Choose Penumbra's main mod folder. The mod is created inside it.",
+            "Penumbraのメインのmodフォルダーを選んでください。その中にModが作成されます。",
+            "Wähle den Hauptordner der Penumbra-Mods. Der Mod wird darin erstellt.",
+            "Choisissez le dossier principal des mods de Penumbra. Le mod y est créé.",
+        },
+        ["pen_path"] = new[]
+        {
+            "Caminho da pasta do mod",
+            "Mod folder path",
+            "Modフォルダーの場所",
+            "Pfad des Mod-Ordners",
+            "Chemin du dossier du mod",
+        },
+        ["pen_apply"] = new[]
+        {
+            "Aplicar mudança",
+            "Apply change",
+            "変更を適用",
+            "Änderung anwenden",
+            "Appliquer le changement",
+        },
+        ["pen_created"] = new[]
+        {
+            "Criado em: {0}",
+            "Created at: {0}",
+            "作成しました：{0}",
+            "Erstellt unter: {0}",
+            "Créé ici : {0}",
+        },
+        ["pen_applied"] = new[]
+        {
+            "Mudança aplicada.",
+            "Change applied.",
+            "変更を適用しました。",
+            "Änderung angewendet.",
+            "Changement appliqué.",
+        },
+        ["pen_nopenumbra"] = new[]
+        {
+            "O Penumbra não respondeu. Ele está instalado e ativo?",
+            "Penumbra did not answer. Is it installed and enabled?",
+            "Penumbraが応答しません。導入されていて有効ですか？",
+            "Penumbra antwortet nicht. Ist es installiert und aktiv?",
+            "Penumbra ne répond pas. Est-il installé et activé ?",
+        },
+        ["pen_nofile"] = new[]
+        {
+            "Não achei no personagem um arquivo livre de outros mods.",
+            "No file free of other mods was found on your character.",
+            "他のModが使っていないファイルが見つかりません。",
+            "Keine Datei ohne andere Mods am Charakter gefunden.",
+            "Aucun fichier libre d'autres mods sur votre personnage.",
+        },
+        ["pen_badpath"] = new[]
+        {
+            "Esse caminho não é a pasta do mod NaviFantasy Aparencia.",
+            "That path is not the NaviFantasy Aparencia mod folder.",
+            "その場所はNaviFantasy AparenciaのModフォルダーではありません。",
+            "Dieser Pfad ist nicht der Ordner des Mods NaviFantasy Aparencia.",
+            "Ce chemin n'est pas le dossier du mod NaviFantasy Aparencia.",
+        },
+        ["pen_error"] = new[]
+        {
+            "Erro: {0}",
+            "Error: {0}",
+            "エラー：{0}",
+            "Fehler: {0}",
+            "Erreur : {0}",
+        },
+        ["pen_own_on"] = new[]
+        {
+            "Seu mod: ativo no personagem.",
+            "Your mod: active on your character.",
+            "自分のMod：キャラクターに適用中。",
+            "Dein Mod: am Charakter aktiv.",
+            "Votre mod : actif sur le personnage.",
+        },
+        ["pen_own_off"] = new[]
+        {
+            "Seu mod: não detectado no personagem.",
+            "Your mod: not detected on your character.",
+            "自分のMod：キャラクターに検出されません。",
+            "Dein Mod: am Charakter nicht erkannt.",
+            "Votre mod : non détecté sur le personnage.",
+        },
+        ["pen_count"] = new[]
+        {
+            "Fadas de outros jogadores na tela: {0}",
+            "Other players' fairies on screen: {0}",
+            "画面の他プレイヤーの妖精：{0}",
+            "Feen anderer Spieler: {0}",
+            "Fées d'autres joueurs affichées : {0}",
+        },
+        ["pen_pick"] = new[]
+        {
+            "Escolha a pasta de mods do Penumbra",
+            "Choose the Penumbra mod folder",
+            "PenumbraのModフォルダーを選択",
+            "Penumbra-Modordner wählen",
+            "Choisir le dossier des mods Penumbra",
+        },
+        ["pen_wrongroot"] = new[]
+        {
+            "Pasta errada. A pasta do Penumbra é: {0}",
+            "Wrong folder. Penumbra's folder is: {0}",
+            "フォルダーが違います。Penumbraのフォルダー：{0}",
+            "Falscher Ordner. Der Penumbra-Ordner ist: {0}",
+            "Mauvais dossier. Celui de Penumbra est : {0}",
+        },
+        ["pen_tutorial"] = new[]
+        {
+            "PASSO A PASSO\n1. Clique em \"Gerar mod para o Penumbra\" e confirme a pasta que abrir. Se precisar achá-la: Penumbra > Settings > Root Directory.\n2. No Penumbra, ative o mod \"NaviFantasy Aparencia\" no seu personagem.\n3. No chat, digite: /penumbra redraw self\n4. Aqui deve aparecer \"Seu mod: ativo no personagem\".\n5. Mudou a cor ou o modo chocobo? Clique em \"Aplicar mudança\".\n6. Para ver a fada dos amigos, marque \"Ativar\". Vocês precisam estar pareados.\n\nSOBRE AS PASTAS\nO mod é uma pasta inteira, não um arquivo solto. Ela fica direto dentro da pasta de mods do Penumbra, nunca em uma subpasta.\nEscolheu a pasta errada? Escreva o caminho certo no campo e clique em \"Aplicar mudança\".\n\nMODS NECESSÁRIOS (você e seu amigo)\n- Penumbra\n- Glamourer\n- PlayerSync ou Lightless Sync (o mesmo para os dois)\n- Navi Fantasy",
+            "STEP BY STEP\n1. Click \"Create Penumbra mod\" and confirm the folder that opens. To find it: Penumbra > Settings > Root Directory.\n2. In Penumbra, enable the mod \"NaviFantasy Aparencia\" for your character.\n3. In the chat, type: /penumbra redraw self\n4. Here you should see \"Your mod: active on your character\".\n5. Changed the colour or chocobo mode? Click \"Apply change\".\n6. To see your friends' fairies, tick \"Enable\". You must be paired.\n\nABOUT THE FOLDERS\nThe mod is a whole folder, not a single file. It sits directly inside Penumbra's mod folder, never in a subfolder.\nPicked the wrong folder? Type the right path in the box and click \"Apply change\".\n\nREQUIRED MODS (you and your friend)\n- Penumbra\n- Glamourer\n- PlayerSync or Lightless Sync (the same for both)\n- Navi Fantasy",
+            "手順\n1. 「Penumbra用のModを作成」を押し、開いたフォルダーを確定します。場所：Penumbra > Settings > Root Directory。\n2. Penumbraで「NaviFantasy Aparencia」を自分のキャラクターに有効化します。\n3. チャットに /penumbra redraw self と入力します。\n4. 「自分のMod：キャラクターに適用中」と表示されれば成功です。\n5. 色やチョコボモードを変えたら「変更を適用」を押します。\n6. フレンドの妖精を見るには「有効化」にチェックします。ペアリングが必要です。\n\nフォルダーについて\nModは1つのファイルではなくフォルダー全体です。PenumbraのModフォルダーの直下に置きます。サブフォルダーは不可です。\nフォルダーを間違えた場合は、正しい場所を入力して「変更を適用」を押してください。\n\n必要なMod（自分とフレンドの両方）\n- Penumbra\n- Glamourer\n- PlayerSync または Lightless Sync（二人とも同じもの）\n- Navi Fantasy",
+            "SCHRITT FÜR SCHRITT\n1. Klicke auf \"Penumbra-Mod erstellen\" und bestätige den Ordner. Zu finden unter: Penumbra > Settings > Root Directory.\n2. Aktiviere in Penumbra den Mod \"NaviFantasy Aparencia\" für deinen Charakter.\n3. Tippe im Chat: /penumbra redraw self\n4. Hier sollte \"Dein Mod: am Charakter aktiv\" stehen.\n5. Farbe oder Chocobo-Modus geändert? Klicke auf \"Änderung anwenden\".\n6. Um die Feen deiner Freunde zu sehen, aktiviere das Häkchen. Ihr müsst gekoppelt sein.\n\nZU DEN ORDNERN\nDer Mod ist ein ganzer Ordner, keine einzelne Datei. Er liegt direkt im Penumbra-Modordner, nie in einem Unterordner.\nFalscher Ordner? Gib den richtigen Pfad ein und klicke auf \"Änderung anwenden\".\n\nBENÖTIGTE MODS (du und dein Freund)\n- Penumbra\n- Glamourer\n- PlayerSync oder Lightless Sync (bei beiden derselbe)\n- Navi Fantasy",
+            "ÉTAPE PAR ÉTAPE\n1. Cliquez sur \"Créer le mod Penumbra\" et confirmez le dossier. Pour le trouver : Penumbra > Settings > Root Directory.\n2. Dans Penumbra, activez le mod \"NaviFantasy Aparencia\" sur votre personnage.\n3. Dans le chat, tapez : /penumbra redraw self\n4. Vous devez voir ici \"Votre mod : actif sur le personnage\".\n5. Couleur ou mode chocobo changés ? Cliquez sur \"Appliquer le changement\".\n6. Pour voir les fées de vos amis, cochez \"Activer\". Vous devez être jumelés.\n\nÀ PROPOS DES DOSSIERS\nLe mod est un dossier entier, pas un fichier seul. Il se place directement dans le dossier des mods de Penumbra, jamais dans un sous-dossier.\nMauvais dossier ? Saisissez le bon chemin et cliquez sur \"Appliquer le changement\".\n\nMODS REQUIS (vous et votre ami)\n- Penumbra\n- Glamourer\n- PlayerSync ou Lightless Sync (le même pour les deux)\n- Navi Fantasy",
+        },
         ["cfg_size"] = new[] { "Tamanho", "Size", "サイズ", "Größe", "Taille" },
         ["cfg_hp"] = new[]
         {
