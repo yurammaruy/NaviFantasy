@@ -28,6 +28,8 @@ public sealed class FairyRenderer
     private const float MouseMargin = 44f;         // she keeps at least this many pixels away from the mouse cursor
     private const float OrbOffsetY = 0.109f; // the orb sits a bit below the sprite's center (fraction of sprite size)
     private const int MaxParticles = 160;
+    private const float LungeSeconds = 0.55f;       // dash to the enemy and back
+    private const float SupportCircleSeconds = 1.2f; // circles after an instant heal or buff
 
     private struct Particle
     {
@@ -73,6 +75,9 @@ public sealed class FairyRenderer
     private float spawnAccumulator;
     private float time;
     private bool initialized;
+    private float circleUntil;
+    private float lungeStart = -10f;
+    private Vector3 lungeTarget;
 
     public FairyRenderer(
         Configuration config,
@@ -97,6 +102,19 @@ public sealed class FairyRenderer
     /// While set she stays where the chocobo is and does not fly to the HUD.
     /// </summary>
     public Vector3? CompanionAnchor { get; set; }
+
+    /// <summary>The replaced chocobo is casting: she flies in circles.</summary>
+    public bool CompanionCasting { get; set; }
+
+    /// <summary>A short spin, for a spell with no cast time.</summary>
+    public void Circle() => circleUntil = time + SupportCircleSeconds;
+
+    /// <summary>Dashes toward an enemy and comes back.</summary>
+    public void Lunge(Vector3 worldTarget)
+    {
+        lungeTarget = worldTarget;
+        lungeStart = time;
+    }
 
     /// <summary>Makes the fairy say something in a speech bubble, with a burst of sparkles.</summary>
     public void Say(string text)
@@ -239,13 +257,32 @@ public sealed class FairyRenderer
         var marginX = MathF.Max(half, MathF.Max(MathF.Abs(relMin.X), MathF.Abs(relMax.X)) + 4f * gs);
         var margins = new Vector2(marginX, half);
 
+        // Combat animations (only as the chocobo, and never while there is a message to read).
+        var animating = false;
+        if (anchored && !calm)
+        {
+            var lunge = (time - lungeStart) / LungeSeconds;
+            if (lunge >= 0f && lunge < 1f && gameGui.WorldToScreen(lungeTarget + new Vector3(0f, CompanionHeight, 0f), out var enemy))
+            {
+                home = Vector2.Lerp(shoulder, enemy, MathF.Sin(lunge * MathF.PI) * 0.9f); // there and back
+                animating = true;
+            }
+            else if (CompanionCasting || time < circleUntil)
+            {
+                var radius = MathF.Max(36f * gs, 0.6f * pxPerYalm);
+                var turn = time * 9f; // about 1.4 turns per second
+                home = shoulder + new Vector2(MathF.Cos(turn) * radius, MathF.Sin(turn) * radius * 0.5f);
+                animating = true;
+            }
+        }
+
         var target = ClampToScreen(home, margins);
 
         // The mouse cursor: she AND her bubble move away together, by the shortest way out, in any direction,
         // without leaving the screen.
         var sprint = false;
         var mouse = ImGui.GetMousePos();
-        if (mouse.X > -5000f && mouse.Y > -5000f)
+        if (!animating && mouse.X > -5000f && mouse.Y > -5000f)
         {
             var margin = MouseMargin * gs;
             var boxMin = relMin;
@@ -304,9 +341,19 @@ public sealed class FairyRenderer
         // Underdamped spring: she overshoots a little, which reads as flying. Much snappier when dodging the mouse.
         var stiffness = sprint ? 75f : (calm ? 12f : 18f);
         var damping = 2f * MathF.Sqrt(stiffness) * (sprint ? 0.85f : (calm ? 1.0f : 0.55f)); // calm: no overshoot
-        var accel = (target - position) * stiffness - velocity * damping;
-        velocity += accel * dt;
-        position += velocity * dt;
+        if (animating)
+        {
+            // Follow the path closely: the spring would flatten it.
+            var next = Vector2.Lerp(position, target, MathF.Min(1f, dt * 25f));
+            velocity = (next - position) / MathF.Max(dt, 0.001f);
+            position = next;
+        }
+        else
+        {
+            var accel = (target - position) * stiffness - velocity * damping;
+            velocity += accel * dt;
+            position += velocity * dt;
+        }
 
         // She can never leave the screen: that guarantees her speech bubble always has room
         // (above her, or below her when she is hugging the top edge).

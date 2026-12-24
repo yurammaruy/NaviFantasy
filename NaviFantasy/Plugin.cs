@@ -58,6 +58,7 @@ public sealed class Plugin : IDalamudPlugin
         IAddonLifecycle addonLifecycle,
         IBuddyList buddyList,
         IFramework framework,
+        IGameInteropProvider interop,
         IPluginLog log)
     {
         this.pluginInterface = pluginInterface;
@@ -84,7 +85,7 @@ public sealed class Plugin : IDalamudPlugin
         memory = new BossMemory(configuration, radar, objectTable, condition, clientState, tips, Path.Combine(pluginInterface.ConfigDirectory.FullName, "learned"), log);
         engine = new AlertEngine(configuration, objectTable, partyList, dataManager, condition, facts, clientState, dailies, mailWatcher, radar, tips, memory);
         hud = new HudLocator(gameGui);
-        chocobo = new ChocoboSkin(configuration, buddyList, objectTable, clientState, condition, gameGui, framework);
+        chocobo = new ChocoboSkin(configuration, buddyList, objectTable, clientState, condition, gameGui, framework, interop, log);
 
         configWindow = new ConfigWindow(configuration, () => pluginInterface.SavePluginConfig(configuration), dailies, () =>
         {
@@ -149,6 +150,11 @@ public sealed class Plugin : IDalamudPlugin
 
         UpdatePerch(dt);
         fairy.CompanionAnchor = chocobo.Position;
+        fairy.CompanionCasting = chocobo.IsCasting;
+        if (chocobo.TakeSupport())
+            fairy.Circle();
+        if (chocobo.TakeAttack() is { } enemy)
+            fairy.Lunge(enemy);
         fairy.Draw(dt);
     }
 
