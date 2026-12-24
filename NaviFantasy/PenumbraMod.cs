@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 
@@ -162,7 +163,8 @@ public sealed class PenumbraMod
                 ["Website"] = "https://github.com/yurammaruy/NaviFantasy",
                 ["ModTags"] = Array.Empty<string>(),
             };
-            File.WriteAllText(Path.Combine(folder, "meta.json"), JsonSerializer.Serialize(meta));
+            if (NewFormat(folder) == null)
+                File.WriteAllText(Path.Combine(folder, "meta.json"), JsonSerializer.Serialize(meta));
             if (!Write(folder, gamePath))
                 return ("pen_nofile", string.Empty);
 
@@ -222,14 +224,48 @@ public sealed class PenumbraMod
     /// <summary>The game file an existing copy of the mod already replaces.</summary>
     private static string? CurrentGamePath(string folder)
     {
+        var meta = NewFormat(folder);
+        if (meta != null)
+            return (meta["DefaultData"]?["Files"] as JsonObject)?.Select(p => p.Key).FirstOrDefault();
+
         var defaultMod = Path.Combine(folder, "default_mod.json");
         if (!File.Exists(defaultMod))
             return null;
 
-        using var json = JsonDocument.Parse(File.ReadAllText(defaultMod));
-        return json.RootElement.TryGetProperty("Files", out var files)
-            ? files.EnumerateObject().Select(p => p.Name).FirstOrDefault()
-            : null;
+        return (JsonNode.Parse(File.ReadAllText(defaultMod))?["Files"] as JsonObject)?.Select(p => p.Key).FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Newer Penumbra versions move everything into meta.json (FileVersion 4) and delete default_mod.json.
+    /// Returns that meta.json, or null if the mod is still in the old format.
+    /// </summary>
+    private static JsonObject? NewFormat(string folder)
+    {
+        var path = Path.Combine(folder, "meta.json");
+        if (!File.Exists(path))
+            return null;
+
+        return JsonNode.Parse(File.ReadAllText(path)) is JsonObject meta && (int?)meta["FileVersion"] >= 4 ? meta : null;
+    }
+
+    /// <summary>True if the mod is installed but not enabled for your character. Framework thread only.</summary>
+    public bool IsDisabled()
+    {
+        try
+        {
+            var collection = pluginInterface
+                .GetIpcSubscriber<int, (bool, bool, (Guid Id, string Name))>("Penumbra.GetCollectionForObject.V5")
+                .InvokeFunc(0);
+            var (error, settings) = pluginInterface
+                .GetIpcSubscriber<Guid, string, string, bool, (int, (bool, int, Dictionary<string, List<string>>, bool)?)>(
+                    "Penumbra.GetCurrentModSettings.V5")
+                .InvokeFunc(collection.Item3.Id, ModName, ModName, false);
+            return error == 0 && (settings == null || !settings.Value.Item1);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
     }
 
     /// <summary>A material of the face (or hair) that no other mod replaces: loaded as long as the character is visible.</summary>
@@ -259,6 +295,13 @@ public sealed class PenumbraMod
         foreach (var old in Directory.GetFiles(folder, "navi_*.mtrl"))
             File.Delete(old);
         File.WriteAllBytes(Path.Combine(folder, name), original.Concat(tag).ToArray());
+
+        if (NewFormat(folder) is { } converted)
+        {
+            converted["DefaultData"] = new JsonObject { ["Files"] = new JsonObject { [gamePath] = name } };
+            File.WriteAllText(Path.Combine(folder, "meta.json"), converted.ToJsonString());
+            return true;
+        }
 
         var mod = new Dictionary<string, object>
         {

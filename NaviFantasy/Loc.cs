@@ -373,6 +373,22 @@ public static class Loc
             "SCHRITT FÜR SCHRITT\n1. Klicke auf \"Penumbra-Mod erstellen\" und bestätige den Ordner. Zu finden unter: Penumbra > Settings > Root Directory.\n2. Aktiviere in Penumbra den Mod \"NaviFantasy Aparencia\" für deinen Charakter.\n3. Tippe im Chat: /penumbra redraw self\n4. Hier sollte \"Dein Mod: am Charakter aktiv\" stehen.\n5. Farbe oder Chocobo-Modus geändert? Klicke auf \"Änderung anwenden\".\n6. Um die Feen deiner Freunde zu sehen, aktiviere das Häkchen. Ihr müsst gekoppelt sein.\n\nZU DEN ORDNERN\nDer Mod ist ein ganzer Ordner, keine einzelne Datei. Er liegt direkt im Penumbra-Modordner, nie in einem Unterordner.\nFalscher Ordner? Gib den richtigen Pfad ein und klicke auf \"Änderung anwenden\".\n\nBENÖTIGTE MODS (du und dein Freund)\n- Penumbra\n- Glamourer\n- PlayerSync oder Lightless Sync (bei beiden derselbe)\n- Navi Fantasy",
             "ÉTAPE PAR ÉTAPE\n1. Cliquez sur \"Créer le mod Penumbra\" et confirmez le dossier. Pour le trouver : Penumbra > Settings > Root Directory.\n2. Dans Penumbra, activez le mod \"NaviFantasy Aparencia\" sur votre personnage.\n3. Dans le chat, tapez : /penumbra redraw self\n4. Vous devez voir ici \"Votre mod : actif sur le personnage\".\n5. Couleur ou mode chocobo changés ? Cliquez sur \"Appliquer le changement\".\n6. Pour voir les fées de vos amis, cochez \"Activer\". Vous devez être jumelés.\n\nÀ PROPOS DES DOSSIERS\nLe mod est un dossier entier, pas un fichier seul. Il se place directement dans le dossier des mods de Penumbra, jamais dans un sous-dossier.\nMauvais dossier ? Saisissez le bon chemin et cliquez sur \"Appliquer le changement\".\n\nMODS REQUIS (vous et votre ami)\n- Penumbra\n- Glamourer\n- PlayerSync ou Lightless Sync (le même pour les deux)\n- Navi Fantasy",
         },
+        ["cfg_speech"] = new[]
+        {
+            "Duração das falas",
+            "Message duration",
+            "メッセージの表示時間",
+            "Dauer der Nachrichten",
+            "Durée des messages",
+        },
+        ["pen_own_disabled"] = new[]
+        {
+            "Seu mod: desativado. Ative-o no Penumbra.",
+            "Your mod: disabled. Enable it in Penumbra.",
+            "自分のMod：無効です。Penumbraで有効にしてください。",
+            "Dein Mod: deaktiviert. Aktiviere ihn in Penumbra.",
+            "Votre mod : désactivé. Activez-le dans Penumbra.",
+        },
         ["cfg_size"] = new[] { "Tamanho", "Size", "サイズ", "Größe", "Taille" },
         ["cfg_hp"] = new[]
         {

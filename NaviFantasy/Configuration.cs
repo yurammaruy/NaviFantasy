@@ -32,6 +32,9 @@ public class Configuration : IPluginConfiguration
     /// <summary>Warn about unread letters in the Moogle mailbox.</summary>
     public bool RemindMail { get; set; } = true;
 
+    /// <summary>How long each message stays on screen, in seconds (3 to 10).</summary>
+    public int SpeechSeconds { get; set; } = 5;
+
     /// <summary>The fairy takes the place of your chocobo companion (only on your screen).</summary>
     public bool ChocoboAsNavi { get; set; } = false;
 

@@ -103,6 +103,8 @@ public sealed class ConfigWindow : Window
         if (ImGui.IsItemDeactivatedAfterEdit())
             save();
 
+        IntSlider("cfg_speech", config.SpeechSeconds, 3, 10, "%d s", v => config.SpeechSeconds = Math.Clamp(v, 3, 10), "speech");
+
         Toggle("cfg_chocobo", config.ChocoboAsNavi, v => config.ChocoboAsNavi = v, "chocobo");
         ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + 420f);
         ImGui.TextDisabled(Loc.Get("cfg_chocobo_note"));
@@ -260,7 +262,7 @@ public sealed class ConfigWindow : Window
         if (penumbraStatus.Key.Length > 0)
             ImGui.TextUnformatted(Loc.Get(penumbraStatus.Key, penumbraStatus.Arg));
 
-        ImGui.TextDisabled(Loc.Get(Others.OwnModActive ? "pen_own_on" : "pen_own_off"));
+        ImGui.TextDisabled(Loc.Get(Others.OwnModActive ? "pen_own_on" : Others.OwnModDisabled ? "pen_own_disabled" : "pen_own_off"));
         ImGui.TextDisabled(Loc.Get("pen_count", Others.Count));
 
         // Kept at the very bottom.

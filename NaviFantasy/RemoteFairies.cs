@@ -59,6 +59,15 @@ public sealed unsafe class RemoteFairies : IDisposable
     /// <summary>True while your own character is carrying the mod.</summary>
     public bool OwnModActive { get; private set; }
 
+    /// <summary>True if the mod is installed but switched off in Penumbra.</summary>
+    public bool OwnModDisabled { get; private set; }
+
+    private void CheckOwnMod()
+    {
+        OwnModActive = mod.Read(0) != null;
+        OwnModDisabled = !OwnModActive && mod.IsDisabled();
+    }
+
     private bool Visible => !clientState.IsPvP && !clientState.IsGPosing && !gameGui.GameUiHidden
         && !condition[ConditionFlag.OccupiedInCutSceneEvent] && !condition[ConditionFlag.WatchingCutscene]
         && !condition[ConditionFlag.BetweenAreas];
@@ -109,7 +118,7 @@ public sealed unsafe class RemoteFairies : IDisposable
     {
         if (!config.ShowOtherFairies)
         {
-            OwnModActive = mod.Read(0) != null;
+            CheckOwnMod();
             Clear();
             return;
         }
@@ -122,7 +131,7 @@ public sealed unsafe class RemoteFairies : IDisposable
         nextToRead = (nextToRead + 1) % (players.Count + 1);
         if (nextToRead == players.Count)
         {
-            OwnModActive = mod.Read(0) != null;
+            CheckOwnMod();
             return;
         }
 

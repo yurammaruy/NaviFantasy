@@ -231,7 +231,7 @@ public sealed class AlertEngine
             return null;
 
         readyAt[best.Alert.Kind] = clock + best.Cooldown;
-        activeUntil = clock + HeyLeadSeconds + best.Alert.Duration;
+        activeUntil = clock + HeyLeadSeconds + config.SpeechSeconds;
         activePriority = best.Alert.Priority;
         best.Commit?.Invoke();
         return best.Alert;

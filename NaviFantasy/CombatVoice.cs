@@ -16,7 +16,6 @@ public sealed class CombatVoice
 {
     private const float HpRepeatSeconds = 12f;
     private const float MineRepeatSeconds = 5f;
-    private const float WarningHoldSeconds = 2.5f; // her own attacks do not cover a warning before this
 
     private readonly Configuration config;
     private readonly IObjectTable objectTable;
@@ -86,7 +85,7 @@ public sealed class CombatVoice
 
     private (string, bool) Warning(string text)
     {
-        warningUntil = clock + WarningHoldSeconds;
+        warningUntil = clock + config.SpeechSeconds; // her own attacks do not cover a warning
         return (text, true);
     }
 

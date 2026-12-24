@@ -183,7 +183,7 @@ public sealed class Plugin : IDalamudPlugin
             {
                 if (line.Sound)
                     audio.Play();
-                fairy.Speak(line.Text, 2.5f);
+                fairy.Speak(line.Text, configuration.SpeechSeconds);
             }
         }
         else
@@ -218,7 +218,7 @@ public sealed class Plugin : IDalamudPlugin
     private void Raise(Alert alert)
     {
         audio.Play();
-        fairy.Announce(alert.Text, alert.Duration, alert.Perch != HudPerch.None, alert.Urgent);
+        fairy.Announce(alert.Text, configuration.SpeechSeconds, alert.Perch != HudPerch.None, alert.Urgent);
         perch = alert.Perch;
         perchName = alert.PerchName;
         perchNames = alert.PerchNames;
