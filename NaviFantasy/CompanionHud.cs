@@ -16,15 +16,17 @@ namespace NaviFantasy;
 
 /// <summary>
 /// Her own bar in the place of the chocobo's entry of the party list: same spot, about the same size,
-/// with her name. The game's entry is made transparent (its status icons stay).
+/// with her name. Everything else of the game's entry is made transparent, and its status icons go under her bar.
 /// </summary>
 public sealed unsafe class CompanionHud : IDisposable
 {
     private const string PartyList = "_PartyList";
-    private const float Width = 270f;              // at HUD scale 100%
+    private const float Width = 340f;              // at HUD scale 100%
     private const float Aspect = 2133f / 375f;     // of the art
     private const float SlotLeft = 0.2044f;        // where the HP slot starts and ends in the art
     private const float SlotRight = 0.7567f;
+    private const float AboveIcon = 0.38f;         // part of the bar above the middle of the game's job icon
+    private const float IconsLeft = 0.21f;         // where the status icons start, under the HP slot
 
     private readonly IGameGui gameGui;
     private readonly IAddonLifecycle lifecycle;
@@ -32,7 +34,8 @@ public sealed unsafe class CompanionHud : IDisposable
     private readonly ChocoboSkin chocobo;
     private readonly ISharedImmediateTexture frame;
     private readonly ISharedImmediateTexture fill;
-    private readonly Dictionary<int, byte> hidden = new(); // original alpha of the game nodes we made transparent
+    private readonly Dictionary<nint, byte> hidden = new();    // original alpha of the game nodes we made transparent
+    private readonly Dictionary<nint, Vector2> moved = new();  // original position of the status icons we moved
     private bool barReady;
 
     public CompanionHud(string assetsDir, ITextureProvider textureProvider, IGameGui gameGui, IAddonLifecycle lifecycle,
@@ -62,46 +65,118 @@ public sealed unsafe class CompanionHud : IDisposable
             Restore(addon);
     }
 
-    private static void Nodes(AddonPartyList* addon, Span<nint> nodes)
+    /// <summary>The status icons of the chocobo's entry, left to right.</summary>
+    private static List<nint> StatusNodes(AddonPartyList* addon)
     {
-        ref var entry = ref addon->Chocobo;
-        nodes[0] = (nint)entry.ClassJobIcon;
-        nodes[1] = (nint)entry.Name;
-        nodes[2] = (nint)entry.NameAndBarsContainer;
-        nodes[3] = (nint)entry.GroupSlotIndicator;
-        nodes[4] = (nint)entry.IconBottomLeftText;
+        var icons = new List<nint>();
+        foreach (var pointer in addon->Chocobo.StatusIcons)
+        {
+            var component = (AtkComponentBase*)pointer.Value;
+            if (component != null && component->OwnerNode != null)
+                icons.Add((nint)component->OwnerNode);
+        }
+
+        return icons;
+    }
+
+    /// <summary>Every node of the chocobo's entry.</summary>
+    private static List<nint> EntryNodes(AddonPartyList* addon)
+    {
+        var nodes = new List<nint>();
+        var entry = addon->Chocobo.PartyMemberComponent;
+        if (entry == null || entry->UldManager.NodeList == null)
+            return nodes;
+
+        for (var i = 0; i < entry->UldManager.NodeListCount; i++)
+        {
+            var node = entry->UldManager.NodeList[i];
+            if (node != null)
+                nodes.Add((nint)node);
+        }
+
+        return nodes;
     }
 
     private void Hide(AddonPartyList* addon)
     {
-        Span<nint> nodes = stackalloc nint[5];
-        Nodes(addon, nodes);
-        for (var i = 0; i < nodes.Length; i++)
+        // The status icons, and whatever contains them, stay visible.
+        var keep = new HashSet<nint>();
+        foreach (var icon in StatusNodes(addon))
         {
-            var node = (AtkResNode*)nodes[i];
-            if (node == null || node->Color.A == 0)
+            for (var node = (AtkResNode*)icon; node != null; node = node->ParentNode)
+                keep.Add((nint)node);
+        }
+
+        foreach (var address in EntryNodes(addon))
+        {
+            var node = (AtkResNode*)address;
+            if (keep.Contains(address) || node->Color.A == 0)
                 continue;
 
-            hidden[i] = node->Color.A;
+            hidden[address] = node->Color.A;
             node->Color.A = 0;
+        }
+
+        MoveIcons(addon);
+    }
+
+    /// <summary>Position of a node inside the entry (the sum of its own and its containers').</summary>
+    private static Vector2 InEntry(AddonPartyList* addon, AtkResNode* node)
+    {
+        var entry = addon->Chocobo.PartyMemberComponent;
+        var owner = entry == null ? null : (AtkResNode*)entry->OwnerNode;
+        var sum = Vector2.Zero;
+        for (; node != null && node != owner; node = node->ParentNode)
+            sum += new Vector2(node->X, node->Y);
+        return sum;
+    }
+
+    /// <summary>Puts the status icons in a row right under her bar.</summary>
+    private void MoveIcons(AddonPartyList* addon)
+    {
+        var job = (AtkResNode*)addon->Chocobo.ClassJobIcon;
+        var icons = StatusNodes(addon);
+        if (job == null || icons.Count == 0)
+            return;
+
+        var height = Width / Aspect;
+        var jobPosition = InEntry(addon, job);
+        var left = jobPosition.X - 4f + Width * IconsLeft;
+        var top = jobPosition.Y + job->Height * 0.5f + height * (1f - AboveIcon);
+
+        var x = left;
+        foreach (var address in icons)
+        {
+            var node = (AtkResNode*)address;
+            if (!moved.ContainsKey(address))
+                moved[address] = new Vector2(node->X, node->Y);
+
+            var target = new Vector2(x, top) - InEntry(addon, node->ParentNode);
+            node->SetPositionFloat(target.X, target.Y);
+            x += node->Width;
         }
     }
 
     private void Restore(AddonPartyList* addon)
     {
-        if (hidden.Count == 0 || addon == null)
+        if ((hidden.Count == 0 && moved.Count == 0) || addon == null)
             return;
 
-        Span<nint> nodes = stackalloc nint[5];
-        Nodes(addon, nodes);
-        foreach (var (index, alpha) in hidden)
+        // Only touch nodes that still exist in the entry.
+        foreach (var address in EntryNodes(addon))
         {
-            var node = (AtkResNode*)nodes[index];
-            if (node != null)
-                node->Color.A = alpha;
+            if (hidden.TryGetValue(address, out var alpha))
+                ((AtkResNode*)address)->Color.A = alpha;
+        }
+
+        foreach (var address in StatusNodes(addon))
+        {
+            if (moved.TryGetValue(address, out var position))
+                ((AtkResNode*)address)->SetPositionFloat(position.X, position.Y);
         }
 
         hidden.Clear();
+        moved.Clear();
     }
 
     public void Draw(string fairyName)
@@ -125,7 +200,7 @@ public sealed unsafe class CompanionHud : IDisposable
         var scale = ((AtkUnitBase*)addon)->Scale;
         var size = new Vector2(Width, Width / Aspect) * scale;
         var min = ImGui.GetMainViewport().Pos
-            + new Vector2(icon->ScreenX - 4f * scale, icon->ScreenY + icon->Height * scale * 0.5f - size.Y * 0.5f);
+            + new Vector2(icon->ScreenX - 4f * scale, icon->ScreenY + icon->Height * scale * 0.5f - size.Y * AboveIcon);
         barReady = true;
 
         var ratio = Math.Clamp(companion.CurrentHp / (float)companion.MaxHp, 0f, 1f);
@@ -134,7 +209,7 @@ public sealed unsafe class CompanionHud : IDisposable
         dl.AddImage(frameTexture.Handle, min, min + size);
         dl.AddImage(fillTexture.Handle, min, min + new Vector2(size.X * right, size.Y), Vector2.Zero, new Vector2(right, 1f));
 
-        Text(dl, $"{fairyName}  Lv{companion.Level}", min + size * new Vector2(0.225f, 0.48f), size.Y * 0.29f, 0f);
+        Text(dl, $"{fairyName}  Lv{companion.Level}", min + size * new Vector2(0.225f, 0.48f), size.Y * 0.28f, 0f);
         var left = (int)MathF.Max(0f, UIState.Instance()->Buddy.CompanionInfo.TimeLeft);
         Text(dl, $"{left / 60}:{left % 60:00}", min + size * new Vector2(0.80f, 0.48f), size.Y * 0.25f, 1f);
         Text(dl, companion.CurrentHp.ToString(), min + size * new Vector2(0.49f, 0.70f), size.Y * 0.24f, 0.5f);
