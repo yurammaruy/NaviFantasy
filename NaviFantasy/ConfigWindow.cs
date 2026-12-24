@@ -42,6 +42,12 @@ public sealed class ConfigWindow : Window
             ImGui.EndTabItem();
         }
 
+        if (ImGui.BeginTabItem(Loc.Get("tab_name") + "###tabname"))
+        {
+            DrawName();
+            ImGui.EndTabItem();
+        }
+
         ImGui.EndTabBar();
     }
 
@@ -132,6 +138,20 @@ public sealed class ConfigWindow : Window
         Toggle("cfg_support", config.SupportMessages, v => config.SupportMessages = v, "support");
         Toggle("cfg_mail", config.RemindMail, v => config.RemindMail = v, "mail");
         Toggle("cfg_water", config.RemindHydration, v => config.RemindHydration = v, "water");
+    }
+
+    // ------------------------------------------------------------------ name
+
+    private void DrawName()
+    {
+        var name = config.FairyName;
+        ImGui.SetNextItemWidth(260f);
+        if (ImGui.InputText($"{Loc.Get("cfg_name")}##fairyname", ref name, 24))
+            config.FairyName = name;
+        if (ImGui.IsItemDeactivatedAfterEdit())
+            save();
+
+        ImGui.TextDisabled(Loc.Get("cfg_name_note"));
     }
 
     // ------------------------------------------------------------------ boss fights

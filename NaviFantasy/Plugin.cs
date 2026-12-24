@@ -6,6 +6,7 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Game.Addon.Lifecycle;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.Command;
+using Dalamud.Game.Gui.NamePlate;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
@@ -35,6 +36,10 @@ public sealed class Plugin : IDalamudPlugin
     private readonly AlertEngine engine;
     private readonly HudLocator hud;
     private readonly ChocoboSkin chocobo;
+    private readonly CombatVoice combatVoice;
+    private readonly CompanionHud companionHud;
+    private readonly INamePlateGui namePlateGui;
+    private (uint Id, string Name) shownNamePlate = (0, string.Empty);
     private readonly DailyTracker dailies;
     private readonly MailWatcher mailWatcher;
 
@@ -59,6 +64,7 @@ public sealed class Plugin : IDalamudPlugin
         IBuddyList buddyList,
         IFramework framework,
         IGameInteropProvider interop,
+        INamePlateGui namePlateGui,
         IPluginLog log)
     {
         this.pluginInterface = pluginInterface;
@@ -86,6 +92,10 @@ public sealed class Plugin : IDalamudPlugin
         engine = new AlertEngine(configuration, objectTable, partyList, dataManager, condition, facts, clientState, dailies, mailWatcher, radar, tips, memory);
         hud = new HudLocator(gameGui);
         chocobo = new ChocoboSkin(configuration, buddyList, objectTable, clientState, condition, gameGui, framework, interop, log);
+        combatVoice = new CombatVoice(configuration, objectTable, dataManager, condition, chocobo);
+        companionHud = new CompanionHud(assets, textureProvider, gameGui, addonLifecycle, framework, chocobo);
+        this.namePlateGui = namePlateGui;
+        namePlateGui.OnNamePlateUpdate += OnNamePlates;
 
         configWindow = new ConfigWindow(configuration, () => pluginInterface.SavePluginConfig(configuration), dailies, () =>
         {
@@ -112,7 +122,20 @@ public sealed class Plugin : IDalamudPlugin
 
     private void ToggleConfig() => configWindow.Toggle();
 
-    private void Say(string text) => chatGui.Print("[Navi] " + text);
+    private void Say(string text) => chatGui.Print($"[{configuration.DisplayName}] {text}");
+
+    /// <summary>The chocobo's name over its head becomes hers.</summary>
+    private void OnNamePlates(INamePlateUpdateContext context, IReadOnlyList<INamePlateUpdateHandler> handlers)
+    {
+        if (chocobo.HiddenId == 0)
+            return;
+
+        foreach (var handler in handlers)
+        {
+            if (handler.GameObject?.EntityId == chocobo.HiddenId)
+                handler.Name = configuration.DisplayName;
+        }
+    }
 
     private void Draw()
     {
@@ -144,9 +167,33 @@ public sealed class Plugin : IDalamudPlugin
         else
             memory.Cancel();
 
-        var alert = engine.Update(dt);
-        if (alert != null)
-            Raise(alert);
+        if (combatVoice.Active)
+        {
+            // In combat as the chocobo, the four combat messages are the only ones.
+            perch = HudPerch.None;
+            if (combatVoice.Update(dt) is { } line)
+            {
+                if (line.Sound)
+                    audio.Play();
+                fairy.Speak(line.Text, 2.5f);
+            }
+        }
+        else
+        {
+            chocobo.TakeUsedAction();
+            var alert = engine.Update(dt);
+            if (alert != null)
+                Raise(alert);
+        }
+
+        var namePlate = (chocobo.HiddenId, configuration.DisplayName);
+        if (namePlate != shownNamePlate)
+        {
+            shownNamePlate = namePlate;
+            namePlateGui.RequestRedraw();
+        }
+
+        companionHud.Draw(configuration.DisplayName);
 
         UpdatePerch(dt);
         fairy.CompanionAnchor = chocobo.Position;
@@ -433,7 +480,10 @@ public sealed class Plugin : IDalamudPlugin
         commandManager.RemoveHandler(CommandName);
         commandManager.RemoveHandler(FactCommandName);
         windowSystem.RemoveAllWindows();
+        namePlateGui.OnNamePlateUpdate -= OnNamePlates;
+        companionHud.Dispose();
         chocobo.Dispose();
+        namePlateGui.RequestRedraw();
         audio.Dispose();
         mailWatcher.Dispose();
     }

@@ -135,6 +135,15 @@ public sealed class FairyRenderer
         perchUntil = perch ? time + heyLead + tipSeconds + 0.6f : 0f;
     }
 
+    /// <summary>A message with no "Hey!" first, for combat.</summary>
+    public void Speak(string text, float seconds)
+    {
+        pendingTip = null;
+        perchUntil = 0f;
+        bubble.Show(text, seconds);
+        Burst();
+    }
+
     /// <summary>True while she is supposed to be hovering over the HUD.</summary>
     public bool IsPerchActive => time < perchUntil;
 
@@ -200,7 +209,7 @@ public sealed class FairyRenderer
         }
 
         // While she is saying something she moves much less, so the message is easy to read.
-        var calm = bubble.IsShowing || pendingTip != null;
+        var calm = !anchored && (bubble.IsShowing || pendingTip != null);
 
         // Pick a new spot to flutter to every second or two, and swap shoulders every now and then.
         retargetTimer -= dt;
@@ -257,9 +266,9 @@ public sealed class FairyRenderer
         var marginX = MathF.Max(half, MathF.Max(MathF.Abs(relMin.X), MathF.Abs(relMax.X)) + 4f * gs);
         var margins = new Vector2(marginX, half);
 
-        // Combat animations (only as the chocobo, and never while there is a message to read).
+        // Combat animations (only as the chocobo; the speech bubble simply travels with her).
         var animating = false;
-        if (anchored && !calm)
+        if (anchored)
         {
             var lunge = (time - lungeStart) / LungeSeconds;
             if (lunge >= 0f && lunge < 1f && gameGui.WorldToScreen(lungeTarget + new Vector3(0f, CompanionHeight, 0f), out var enemy))

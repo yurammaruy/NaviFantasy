@@ -35,6 +35,11 @@ public class Configuration : IPluginConfiguration
     /// <summary>The fairy takes the place of your chocobo companion (only on your screen).</summary>
     public bool ChocoboAsNavi { get; set; } = false;
 
+    /// <summary>The fairy's name. Blank = "Navi".</summary>
+    public string FairyName { get; set; } = string.Empty;
+
+    public string DisplayName => string.IsNullOrWhiteSpace(FairyName) ? "Navi" : FairyName.Trim();
+
     // ---------------------------------------------------------------- boss helper (each part can be switched on/off)
     public bool BossHelperEnabled { get; set; } = true;
     public bool AlertUpcoming { get; set; } = true;

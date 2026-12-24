@@ -27,6 +27,7 @@ public sealed unsafe class ChocoboSkin : IDisposable
     private uint hiddenId; // entity id of the chocobo we hid (0 = none)
     private uint attackTargetId; // enemy the chocobo just attacked (0 = none)
     private bool usedSupport;    // the chocobo just used a heal or buff
+    private uint usedActionId;   // last action it used (0 = none)
 
     public ChocoboSkin(Configuration config, IBuddyList buddyList, IObjectTable objectTable, IClientState clientState,
         ICondition condition, IGameGui gameGui, IFramework framework, IGameInteropProvider interop, IPluginLog log)
@@ -57,6 +58,20 @@ public sealed unsafe class ChocoboSkin : IDisposable
     /// <summary>Where the replaced chocobo is (null = nothing is being replaced).</summary>
     public Vector3? Position { get; private set; }
 
+    /// <summary>The chocobo being replaced (null = none).</summary>
+    public IGameObject? Companion { get; private set; }
+
+    /// <summary>Entity id of the chocobo being replaced (0 = none).</summary>
+    public uint HiddenId => hiddenId;
+
+    /// <summary>The action the chocobo has just used (0 = none); each one is reported once.</summary>
+    public uint TakeUsedAction()
+    {
+        var id = usedActionId;
+        usedActionId = 0;
+        return id;
+    }
+
     /// <summary>True while the replaced chocobo is casting.</summary>
     public bool IsCasting { get; private set; }
 
@@ -85,6 +100,9 @@ public sealed unsafe class ChocoboSkin : IDisposable
         {
             if (hiddenId == 0 || casterEntityId != hiddenId || header == null)
                 return;
+
+            if (header->ActionType == 1) // a regular action (not an item, mount...)
+                usedActionId = header->ActionId;
 
             // On itself or on its owner: a heal or buff. On anyone else: an attack.
             var target = header->AnimationTargetId.ObjectId;
@@ -119,12 +137,15 @@ public sealed unsafe class ChocoboSkin : IDisposable
         Native(companion)->RenderFlags |= VisibilityFlags.Model;
         hiddenId = companion.EntityId;
         Position = companion.Position;
+        Companion = companion;
         IsCasting = companion is IBattleChara { IsCasting: true };
     }
 
     private void Restore()
     {
         Position = null;
+        Companion = null;
+        usedActionId = 0;
         IsCasting = false;
         usedSupport = false;
         attackTargetId = 0;

@@ -6,6 +6,7 @@
     <InternalName>NaviFantasy</InternalName>
     <Punchline>A fairy companion that flutters around your character and yells for your attention.</Punchline>
     <Description>Navi Fantasy is a glowing fairy that follows your character, calls you by your first name and warns you about low HP/MP, allies in trouble and incoming boss attacks. Use /navi for settings.</Description>
+    <IconUrl>https://raw.githubusercontent.com/yurammaruy/NaviFantasy/main/images/icon.png</IconUrl>
     <RepoUrl>https://github.com/yurammaruy/NaviFantasy</RepoUrl>
     <Tags>fairy;companion;navi;fun</Tags>
     <IsPackable>false</IsPackable>
@@ -20,6 +21,9 @@
 
   <ItemGroup>
     <Content Include="Assets\*.*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\images\icon.png" Link="images\icon.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>

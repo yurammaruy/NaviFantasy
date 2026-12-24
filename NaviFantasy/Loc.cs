@@ -165,6 +165,62 @@ public static class Loc
             "Ändert nur deine Ansicht. Solange der Chocobo da ist, nimmt sie seinen Platz ein und fliegt nicht zum HUD.",
             "Visible seulement par vous. Tant que le chocobo est là, elle prend sa place et ne vole pas vers l'interface.",
         },
+        ["tab_name"] = new[]
+        {
+            "Nome",
+            "Name",
+            "名前",
+            "Name",
+            "Nom",
+        },
+        ["cfg_name"] = new[]
+        {
+            "Nome da fada",
+            "Fairy name",
+            "妖精の名前",
+            "Name der Fee",
+            "Nom de la fée",
+        },
+        ["cfg_name_note"] = new[]
+        {
+            "Em branco, ela se chama Navi.",
+            "Leave it blank and she is called Navi.",
+            "空欄なら名前はナビィになります。",
+            "Leer gelassen heißt sie Navi.",
+            "Laissé vide, elle s'appelle Navi.",
+        },
+        ["combat_hp"] = new[]
+        {
+            "Seu HP está baixo, cuidado.",
+            "Your HP is low, be careful.",
+            "HPが低いよ、気をつけて。",
+            "Deine LP sind niedrig, pass auf.",
+            "Tes PV sont bas, attention.",
+        },
+        ["combat_enemy"] = new[]
+        {
+            "Cuidado, ele vai usar {0}!",
+            "Watch out, it is going to use {0}!",
+            "気をつけて、敵が{0}を使うよ！",
+            "Vorsicht, gleich kommt {0}!",
+            "Attention, il va utiliser {0} !",
+        },
+        ["combat_mine"] = new[]
+        {
+            "Eu vou usar o meu {0}!",
+            "I am going to use my {0}!",
+            "わたしの{0}を使うよ！",
+            "Ich setze mein {0} ein!",
+            "Je vais utiliser mon {0} !",
+        },
+        ["combat_my_hp"] = new[]
+        {
+            "Meu HP está baixo.",
+            "My HP is low.",
+            "わたしのHPが低いよ。",
+            "Meine LP sind niedrig.",
+            "Mes PV sont bas.",
+        },
         ["cfg_size"] = new[] { "Tamanho", "Size", "サイズ", "Größe", "Taille" },
         ["cfg_hp"] = new[]
         {
