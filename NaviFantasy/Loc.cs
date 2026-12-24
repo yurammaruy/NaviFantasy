@@ -389,6 +389,30 @@ public static class Loc
             "Dein Mod: deaktiviert. Aktiviere ihn in Penumbra.",
             "Votre mod : désactivé. Activez-le dans Penumbra.",
         },
+        ["pen_diagnose"] = new[]
+        {
+            "Diagnóstico",
+            "Diagnostics",
+            "診断",
+            "Diagnose",
+            "Diagnostic",
+        },
+        ["pen_copy"] = new[]
+        {
+            "Copiar",
+            "Copy",
+            "コピー",
+            "Kopieren",
+            "Copier",
+        },
+        ["pen_refused"] = new[]
+        {
+            "O Penumbra não reconheceu o mod. Use o Diagnóstico.",
+            "Penumbra did not accept the mod. Use Diagnostics.",
+            "PenumbraがModを認識しません。診断を使ってください。",
+            "Penumbra hat den Mod nicht erkannt. Nutze die Diagnose.",
+            "Penumbra n'a pas reconnu le mod. Utilisez le diagnostic.",
+        },
         ["cfg_size"] = new[] { "Tamanho", "Size", "サイズ", "Größe", "Taille" },
         ["cfg_hp"] = new[]
         {

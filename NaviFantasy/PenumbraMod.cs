@@ -169,8 +169,7 @@ public sealed class PenumbraMod
                 return ("pen_nofile", string.Empty);
 
             config.PenumbraModPath = folder;
-            Register();
-            return ("pen_created", folder);
+            return Register() ? ("pen_created", folder) : ("pen_refused", string.Empty);
         }
         catch (Exception ex)
         {
@@ -197,12 +196,66 @@ public sealed class PenumbraMod
             if (gamePath == null || !Write(folder, gamePath))
                 return ("pen_nofile", string.Empty);
 
-            return Register() ? ("pen_applied", string.Empty) : ("pen_nopenumbra", string.Empty);
+            return Register() ? ("pen_applied", string.Empty) : ("pen_refused", string.Empty);
         }
         catch (Exception ex)
         {
             return ("pen_error", ex.Message);
         }
+    }
+
+    /// <summary>A plain report of every step between the mod folder and your character. Framework thread only.</summary>
+    public string Diagnose()
+    {
+        var report = new StringBuilder();
+        void Step(string name, Func<string> value)
+        {
+            try
+            {
+                report.AppendLine($"{name}: {value()}");
+            }
+            catch (Exception ex)
+            {
+                report.AppendLine($"{name}: ERROR {ex.Message}");
+            }
+        }
+
+        var folder = Clean(config.PenumbraModPath);
+        string? gamePath = null;
+
+        Step("1 Penumbra folder", () => RootDirectory() ?? "no answer");
+        Step("2 Mod folder", () => $"{folder} (exists: {Directory.Exists(folder)}, ours: {IsOurMod(folder)})");
+        Step("3 Format", () => NewFormat(folder) != null ? "new (meta.json)" : "old (default_mod.json)");
+        Step("4 Replaced file", () => gamePath = CurrentGamePath(folder) ?? "none");
+        Step("5 Mod files", () => string.Join(", ", Directory.GetFiles(folder).Select(f => Path.GetFileName(f))));
+        Step("6 Reload answer (0 = ok)", () => pluginInterface
+            .GetIpcSubscriber<string, string, int>("Penumbra.ReloadMod.V5")
+            .InvokeFunc(Path.GetFileName(folder), ModName).ToString());
+        Step("7 Collection and settings", () =>
+        {
+            var collection = pluginInterface
+                .GetIpcSubscriber<int, (bool, bool, (Guid Id, string Name))>("Penumbra.GetCollectionForObject.V5")
+                .InvokeFunc(0);
+            var (error, settings) = pluginInterface
+                .GetIpcSubscriber<Guid, string, string, bool, (int, (bool, int, Dictionary<string, List<string>>, bool)?)>(
+                    "Penumbra.GetCurrentModSettings.V5")
+                .InvokeFunc(collection.Item3.Id, ModName, ModName, false);
+            var state = settings is { } s ? $"enabled: {s.Item1}, priority: {s.Item2}" : "never enabled";
+            return $"{collection.Item3.Name}, answer {error}, {state}";
+        });
+        Step("8 Character loads", () =>
+        {
+            var resources = Resources(0);
+            if (resources == null)
+                return "no answer";
+
+            var loaded = resources.Where(r => r.Value.Contains(gamePath ?? string.Empty, StringComparer.OrdinalIgnoreCase))
+                .Select(r => r.Key).ToList();
+            var ours = resources.Keys.Count(k => k.Contains("navi_", StringComparison.OrdinalIgnoreCase));
+            return $"{(loaded.Count > 0 ? string.Join(", ", loaded) : "that file is NOT loaded")} | files: {resources.Count}, navi: {ours}";
+        });
+
+        return report.ToString();
     }
 
     /// <summary>Makes Penumbra add or reload the mod and redraws your character.</summary>
@@ -211,9 +264,9 @@ public sealed class PenumbraMod
         try
         {
             pluginInterface.GetIpcSubscriber<string, int>("Penumbra.AddMod.V5").InvokeFunc(ModName);
-            pluginInterface.GetIpcSubscriber<string, string, int>("Penumbra.ReloadMod.V5").InvokeFunc(ModName, ModName);
+            var reload = pluginInterface.GetIpcSubscriber<string, string, int>("Penumbra.ReloadMod.V5").InvokeFunc(ModName, ModName);
             pluginInterface.GetIpcSubscriber<int, int, object>("Penumbra.RedrawObject.V5").InvokeAction(0, 0);
-            return true;
+            return reload is 0 or 1;
         }
         catch (Exception)
         {

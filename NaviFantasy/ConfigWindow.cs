@@ -213,6 +213,7 @@ public sealed class ConfigWindow : Window
 
     private (string Key, string Arg) penumbraStatus = (string.Empty, string.Empty);
     private bool showTutorial;
+    private string diagnosis = string.Empty;
 
     /// <summary>The folder picker; the plugin draws it every frame.</summary>
     public FileDialogManager Dialogs { get; } = new();
@@ -269,6 +270,16 @@ public sealed class ConfigWindow : Window
         ImGui.Separator();
         if (ImGui.SmallButton("Tutorial##pentutorial"))
             showTutorial = !showTutorial;
+        ImGui.SameLine();
+        if (ImGui.SmallButton($"{Loc.Get("pen_diagnose")}##pendiagnose"))
+            OnFramework(() => diagnosis = Penumbra.Diagnose());
+        if (diagnosis.Length > 0)
+        {
+            if (ImGui.SmallButton($"{Loc.Get("pen_copy")}##pencopy"))
+                ImGui.SetClipboardText(diagnosis);
+            ImGui.TextUnformatted(diagnosis);
+        }
+
         if (showTutorial)
             ImGui.TextUnformatted(Loc.Get("pen_tutorial"));
         ImGui.PopTextWrapPos();
