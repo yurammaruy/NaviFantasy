@@ -78,15 +78,8 @@ public sealed class PenumbraMod
     {
         try
         {
-            using var stream = File.OpenRead(path);
-            if (stream.Length < TagLength)
-                return null;
-
-            stream.Seek(-TagLength, SeekOrigin.End);
-            var bytes = new byte[TagLength];
-            stream.ReadExactly(bytes);
-            var tag = Encoding.ASCII.GetString(bytes);
-            if (!tag.StartsWith(Magic, StringComparison.Ordinal))
+            var tag = MtrlTag.Read(File.ReadAllBytes(path), TagLength);
+            if (tag == null || !tag.StartsWith(Magic, StringComparison.Ordinal))
                 return null;
 
             var color = tag.Substring(8, 6);
@@ -341,13 +334,15 @@ public sealed class PenumbraMod
 
         var color = FairyColor.TryParse(config.ColorHex, out _) ? config.ColorHex.Trim().TrimStart('#') : "------";
         var mode = config.ChocoboAsNavi ? 'C' : 'P';
-        var tag = Encoding.ASCII.GetBytes($"{Magic}{color}{mode}\n");
+        var tagged = MtrlTag.Embed(original, Encoding.ASCII.GetBytes($"{Magic}{color}{mode}\n"));
+        if (tagged == null)
+            return false;
 
         // A new file name for every look, so nothing keeps showing a cached one.
-        var name = $"navi_{(color == "------" ? "original" : color)}_{mode}.mtrl";
+        var name = $"navi_{(color == "------" ? "original" : color)}_{mode}_2.mtrl"; // "_2": never the name of an older, broken file
         foreach (var old in Directory.GetFiles(folder, "navi_*.mtrl"))
             File.Delete(old);
-        File.WriteAllBytes(Path.Combine(folder, name), original.Concat(tag).ToArray());
+        File.WriteAllBytes(Path.Combine(folder, name), tagged);
 
         if (NewFormat(folder) is { } converted)
         {
