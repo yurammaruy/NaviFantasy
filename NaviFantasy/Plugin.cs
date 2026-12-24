@@ -38,6 +38,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly ChocoboSkin chocobo;
     private readonly CombatVoice combatVoice;
     private readonly CompanionHud companionHud;
+    private readonly RemoteFairies remoteFairies;
     private readonly INamePlateGui namePlateGui;
     private (uint Id, string Name) shownNamePlate = (0, string.Empty);
     private readonly DailyTracker dailies;
@@ -102,6 +103,12 @@ public sealed class Plugin : IDalamudPlugin
             memory.ForgetAll();
             Say(Loc.Get("forget_done"));
         });
+        var penumbraMod = new PenumbraMod(pluginInterface, dataManager, configuration);
+        remoteFairies = new RemoteFairies(configuration, objectTable, clientState, condition, gameGui, framework, chocobo, penumbraMod,
+            owner => new FairyRenderer(configuration, assets, textureProvider, gameGui, objectTable, condition) { Owner = owner });
+        configWindow.Penumbra = penumbraMod;
+        configWindow.Others = remoteFairies;
+        configWindow.OnFramework = action => framework.RunOnFrameworkThread(action);
         windowSystem.AddWindow(configWindow);
 
 
@@ -142,6 +149,7 @@ public sealed class Plugin : IDalamudPlugin
         var dt = Math.Min(ImGui.GetIO().DeltaTime, 0.05f);
 
         windowSystem.Draw();
+        configWindow.Dialogs.Draw();
 
         // PvP: the fairy is switched off (PvP features will come later).
         if (clientState.IsPvP)
@@ -203,6 +211,7 @@ public sealed class Plugin : IDalamudPlugin
         if (chocobo.TakeAttack() is { } enemy)
             fairy.Lunge(enemy);
         fairy.Draw(dt);
+        remoteFairies.Draw(dt);
     }
 
     /// <summary>"Hey!" sound + bubble, then the actual message.</summary>
@@ -481,6 +490,7 @@ public sealed class Plugin : IDalamudPlugin
         commandManager.RemoveHandler(FactCommandName);
         windowSystem.RemoveAllWindows();
         namePlateGui.OnNamePlateUpdate -= OnNamePlates;
+        remoteFairies.Dispose();
         companionHud.Dispose();
         chocobo.Dispose();
         namePlateGui.RequestRedraw();

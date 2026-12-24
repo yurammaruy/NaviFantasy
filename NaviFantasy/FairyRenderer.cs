@@ -4,6 +4,7 @@ using System.IO;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.ClientState.Conditions;
+using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Interface.Textures;
 using Dalamud.Interface.Utility;
 using Dalamud.Plugin.Services;
@@ -108,6 +109,12 @@ public sealed class FairyRenderer
     /// </summary>
     public Vector3? CompanionAnchor { get; set; }
 
+    /// <summary>Whose fairy this is (null = yours).</summary>
+    public Func<IGameObject?>? Owner { get; set; }
+
+    /// <summary>Another player's colour (null = your own setting).</summary>
+    public string? ColorOverride { get; set; }
+
     /// <summary>The replaced chocobo is casting: she flies in circles.</summary>
     public bool CompanionCasting { get; set; }
 
@@ -173,7 +180,7 @@ public sealed class FairyRenderer
 
     public void Draw(float dt)
     {
-        var player = objectTable.LocalPlayer;
+        var player = Owner != null ? Owner() : objectTable.LocalPlayer;
         if (player == null || condition[ConditionFlag.BetweenAreas] || condition[ConditionFlag.BetweenAreas51])
         {
             initialized = false;
@@ -183,7 +190,7 @@ public sealed class FairyRenderer
             return;
         }
 
-        tint = FairyColor.TryParse(config.ColorHex, out var chosen) ? chosen : null;
+        tint = FairyColor.TryParse(ColorOverride ?? config.ColorHex, out var chosen) ? chosen : null;
         if (!(tint == null ? sheet : tintSheet).TryGetWrap(out var texture, out _) || texture == null)
             return;
 

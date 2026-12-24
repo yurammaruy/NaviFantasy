@@ -41,6 +41,12 @@ public class Configuration : IPluginConfiguration
     /// <summary>The fairy's colour, "#RRGGBB". Blank = the original one.</summary>
     public string ColorHex { get; set; } = string.Empty;
 
+    /// <summary>Draw the fairies of paired players who use the Penumbra mod.</summary>
+    public bool ShowOtherFairies { get; set; } = false;
+
+    /// <summary>Where the user put the generated mod folder.</summary>
+    public string PenumbraModPath { get; set; } = string.Empty;
+
     public string DisplayName => string.IsNullOrWhiteSpace(FairyName) ? "Navi" : FairyName.Trim();
 
     // ---------------------------------------------------------------- boss helper (each part can be switched on/off)
