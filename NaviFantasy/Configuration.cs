@@ -38,6 +38,9 @@ public class Configuration : IPluginConfiguration
     /// <summary>The fairy's name. Blank = "Navi".</summary>
     public string FairyName { get; set; } = string.Empty;
 
+    /// <summary>The fairy's colour, "#RRGGBB". Blank = the original one.</summary>
+    public string ColorHex { get; set; } = string.Empty;
+
     public string DisplayName => string.IsNullOrWhiteSpace(FairyName) ? "Navi" : FairyName.Trim();
 
     // ---------------------------------------------------------------- boss helper (each part can be switched on/off)

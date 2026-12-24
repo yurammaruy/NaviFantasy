@@ -51,6 +51,9 @@ public sealed class FairyRenderer
     private readonly ISharedImmediateTexture sheet;
     private readonly ISharedImmediateTexture glowTexture;
     private readonly ISharedImmediateTexture sparkleTexture;
+    private readonly ISharedImmediateTexture tintSheet; // colourless copies, painted with the chosen colour
+    private readonly ISharedImmediateTexture tintGlow;
+    private Vector3? tint;                              // null = original art
     private readonly SpeechBubble bubble;
     private readonly List<Particle> particles = new();
 
@@ -94,6 +97,8 @@ public sealed class FairyRenderer
         sheet = textureProvider.GetFromFile(Path.Combine(assetsDir, "navi_wings_sheet.png"));
         glowTexture = textureProvider.GetFromFile(Path.Combine(assetsDir, "navi_glow.png"));
         sparkleTexture = textureProvider.GetFromFile(Path.Combine(assetsDir, "navi_sparkle.png"));
+        tintSheet = textureProvider.GetFromFile(Path.Combine(assetsDir, "navi_wings_sheet_tint.png"));
+        tintGlow = textureProvider.GetFromFile(Path.Combine(assetsDir, "navi_glow_tint.png"));
         bubble = new SpeechBubble(textureProvider, Path.Combine(assetsDir, "speech_bubble.png"));
     }
 
@@ -178,7 +183,8 @@ public sealed class FairyRenderer
             return;
         }
 
-        if (!sheet.TryGetWrap(out var texture, out _) || texture == null)
+        tint = FairyColor.TryParse(config.ColorHex, out var chosen) ? chosen : null;
+        if (!(tint == null ? sheet : tintSheet).TryGetWrap(out var texture, out _) || texture == null)
             return;
 
         var anchored = CompanionAnchor.HasValue;
@@ -396,12 +402,15 @@ public sealed class FairyRenderer
 
         var dl = ImGui.GetBackgroundDrawList();
         var pulse = 0.5f + 0.5f * MathF.Sin(time * 5.2f);
-        var hasGlow = glowTexture.TryGetWrap(out var glow, out _) && glow != null;
+        var hasGlow = (tint == null ? glowTexture : tintGlow).TryGetWrap(out var glow, out _) && glow != null;
         var hasSparkle = sparkleTexture.TryGetWrap(out var sparkle, out _) && sparkle != null;
+
+        var body = tint ?? Vector3.One;
+        var core = Vector3.Lerp(body, Vector3.One, 0.5f); // the heart of the orb stays brighter
 
         // 1) soft halo behind everything
         if (hasGlow)
-            DrawSprite(dl, glow!.Handle, orb, size * (1.12f + 0.08f * pulse), 0f, new Vector4(1f, 1f, 1f, 0.50f + 0.18f * pulse));
+            DrawSprite(dl, glow!.Handle, orb, size * (1.12f + 0.08f * pulse), 0f, new Vector4(body, 0.50f + 0.18f * pulse));
 
         // 2) pixie dust
         if (hasSparkle)
@@ -421,13 +430,13 @@ public sealed class FairyRenderer
             texture.Handle,
             Corner(-half, -half), Corner(half, -half), Corner(half, half), Corner(-half, half),
             uv0, new Vector2(uv1.X, uv0.Y), uv1, new Vector2(uv0.X, uv1.Y),
-            0xFFFFFFFF);
+            ImGui.ColorConvertFloat4ToU32(new Vector4(body, 1f)));
 
         // 4) bright orb body on top
         if (hasGlow)
-            DrawSprite(dl, glow!.Handle, orb, size * (0.17f + 0.02f * pulse), 0f, new Vector4(1f, 1f, 1f, 1f));
+            DrawSprite(dl, glow!.Handle, orb, size * (0.17f + 0.02f * pulse), 0f, new Vector4(core, 1f));
         if (hasSparkle)
-            DrawSprite(dl, sparkle!.Handle, orb, size * (0.22f + 0.05f * pulse), time * 0.6f, new Vector4(1f, 1f, 1f, 0.85f));
+            DrawSprite(dl, sparkle!.Handle, orb, size * (0.22f + 0.05f * pulse), time * 0.6f, new Vector4(core, 0.85f));
 
         bubble.Draw(position, half, dt);
 
@@ -480,6 +489,8 @@ public sealed class FairyRenderer
         var color = roll < 0.6f ? new Vector3(1f, 1f, 1f)
                   : roll < 0.9f ? new Vector3(0.6f, 0.95f, 1f)
                   : new Vector3(1f, 0.92f, 0.65f);
+        if (tint is { } chosen) // dust of her colour, some of it paler
+            color = Vector3.Lerp(chosen, Vector3.One, roll < 0.6f ? 0.55f : 0f);
         var life = lifeMin + rnd.NextSingle() * (lifeMax - lifeMin);
 
         particles.Add(new Particle

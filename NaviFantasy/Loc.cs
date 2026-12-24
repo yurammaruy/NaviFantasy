@@ -165,13 +165,29 @@ public static class Loc
             "Ändert nur deine Ansicht. Solange der Chocobo da ist, nimmt sie seinen Platz ein und fliegt nicht zum HUD.",
             "Visible seulement par vous. Tant que le chocobo est là, elle prend sa place et ne vole pas vers l'interface.",
         },
+        ["cfg_color"] = new[]
+        {
+            "Cor da fada",
+            "Fairy color",
+            "妖精の色",
+            "Farbe der Fee",
+            "Couleur de la fée",
+        },
+        ["cfg_default"] = new[]
+        {
+            "Padrão",
+            "Default",
+            "元に戻す",
+            "Standard",
+            "Par défaut",
+        },
         ["tab_name"] = new[]
         {
-            "Nome",
-            "Name",
-            "名前",
-            "Name",
-            "Nom",
+            "Fada",
+            "Fairy",
+            "妖精",
+            "Fee",
+            "Fée",
         },
         ["cfg_name"] = new[]
         {

@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using System.Collections.Generic;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Windowing;
@@ -44,7 +45,7 @@ public sealed class ConfigWindow : Window
 
         if (ImGui.BeginTabItem(Loc.Get("tab_name") + "###tabname"))
         {
-            DrawName();
+            DrawFairy();
             ImGui.EndTabItem();
         }
 
@@ -140,9 +141,9 @@ public sealed class ConfigWindow : Window
         Toggle("cfg_water", config.RemindHydration, v => config.RemindHydration = v, "water");
     }
 
-    // ------------------------------------------------------------------ name
+    // ------------------------------------------------------------------ fairy
 
-    private void DrawName()
+    private void DrawFairy()
     {
         var name = config.FairyName;
         ImGui.SetNextItemWidth(260f);
@@ -152,6 +153,64 @@ public sealed class ConfigWindow : Window
             save();
 
         ImGui.TextDisabled(Loc.Get("cfg_name_note"));
+
+        ImGui.Separator();
+        DrawColor();
+    }
+
+    private string hexInput = string.Empty; // what is in the hex box while it is being typed in
+    private bool hexEditing;
+
+    private void DrawColor()
+    {
+        ImGui.TextUnformatted(Loc.Get("cfg_color"));
+
+        if (!FairyColor.TryParse(config.ColorHex, out var color))
+            FairyColor.TryParse(FairyColor.Original, out color);
+        var r = (int)MathF.Round(color.X * 255f);
+        var g = (int)MathF.Round(color.Y * 255f);
+        var b = (int)MathF.Round(color.Z * 255f);
+
+        var changed = ChannelSlider("R", ref r, new Vector4(0.55f, 0.12f, 0.12f, 1f));
+        changed |= ChannelSlider("G", ref g, new Vector4(0.10f, 0.45f, 0.15f, 1f));
+        changed |= ChannelSlider("B", ref b, new Vector4(0.12f, 0.22f, 0.60f, 1f));
+        if (changed)
+        {
+            config.ColorHex = FairyColor.ToHex(r, g, b);
+            hexEditing = false;
+        }
+
+        // The box follows the sliders, except while the user is typing in it.
+        if (!hexEditing)
+            hexInput = FairyColor.ToHex(r, g, b);
+
+        ImGui.SetNextItemWidth(120f);
+        if (ImGui.InputText("Hex##fairyhex", ref hexInput, 7) && FairyColor.TryParse(hexInput, out var typed))
+            config.ColorHex = FairyColor.ToHex((int)MathF.Round(typed.X * 255f), (int)MathF.Round(typed.Y * 255f), (int)MathF.Round(typed.Z * 255f));
+        hexEditing = ImGui.IsItemActive();
+        if (ImGui.IsItemDeactivatedAfterEdit())
+            save();
+
+        ImGui.SameLine();
+        if (ImGui.Button($"{Loc.Get("cfg_default")}##fairycolor"))
+        {
+            config.ColorHex = string.Empty;
+            hexEditing = false;
+            save();
+        }
+    }
+
+    private bool ChannelSlider(string label, ref int value, Vector4 background)
+    {
+        ImGui.PushStyleColor(ImGuiCol.FrameBg, background);
+        ImGui.PushStyleColor(ImGuiCol.FrameBgHovered, background);
+        ImGui.PushStyleColor(ImGuiCol.FrameBgActive, background);
+        ImGui.SetNextItemWidth(260f);
+        var changed = ImGui.SliderInt($"{label}##fairycolor{label}", ref value, 0, 255);
+        ImGui.PopStyleColor(3);
+        if (ImGui.IsItemDeactivatedAfterEdit())
+            save();
+        return changed;
     }
 
     // ------------------------------------------------------------------ boss fights
