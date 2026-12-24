@@ -95,6 +95,11 @@ public sealed class ConfigWindow : Window
         if (ImGui.IsItemDeactivatedAfterEdit())
             save();
 
+        Toggle("cfg_chocobo", config.ChocoboAsNavi, v => config.ChocoboAsNavi = v, "chocobo");
+        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + 420f);
+        ImGui.TextDisabled(Loc.Get("cfg_chocobo_note"));
+        ImGui.PopTextWrapPos();
+
         ImGui.Separator();
 
         // ---- thresholds

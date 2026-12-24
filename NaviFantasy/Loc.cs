@@ -149,6 +149,22 @@ public static class Loc
         },
 
         // ------------------------------------------------------------------ settings window
+        ["cfg_chocobo"] = new[]
+        {
+            "Transformar o chocobo companheiro na Navi",
+            "Turn your chocobo companion into Navi",
+            "バディチョコボをナビィに変える",
+            "Chocobo-Gefährten in Navi verwandeln",
+            "Transformer le chocobo compagnon en Navi",
+        },
+        ["cfg_chocobo_note"] = new[]
+        {
+            "Só muda o que você vê. Com o chocobo invocado, ela fica no lugar dele e não voa até a HUD.",
+            "Only changes what you see. While the chocobo is out, she takes its place and does not fly to the HUD.",
+            "見た目が変わるのは自分の画面だけです。チョコボを呼んでいる間はその場所にいて、HUDへは飛びません。",
+            "Ändert nur deine Ansicht. Solange der Chocobo da ist, nimmt sie seinen Platz ein und fliegt nicht zum HUD.",
+            "Visible seulement par vous. Tant que le chocobo est là, elle prend sa place et ne vole pas vers l'interface.",
+        },
         ["cfg_size"] = new[] { "Tamanho", "Size", "サイズ", "Größe", "Taille" },
         ["cfg_hp"] = new[]
         {

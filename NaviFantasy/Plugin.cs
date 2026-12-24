@@ -34,6 +34,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly AudioPlayer audio;
     private readonly AlertEngine engine;
     private readonly HudLocator hud;
+    private readonly ChocoboSkin chocobo;
     private readonly DailyTracker dailies;
     private readonly MailWatcher mailWatcher;
 
@@ -55,6 +56,8 @@ public sealed class Plugin : IDalamudPlugin
         IDataManager dataManager,
         IChatGui chatGui,
         IAddonLifecycle addonLifecycle,
+        IBuddyList buddyList,
+        IFramework framework,
         IPluginLog log)
     {
         this.pluginInterface = pluginInterface;
@@ -81,6 +84,7 @@ public sealed class Plugin : IDalamudPlugin
         memory = new BossMemory(configuration, radar, objectTable, condition, clientState, tips, Path.Combine(pluginInterface.ConfigDirectory.FullName, "learned"), log);
         engine = new AlertEngine(configuration, objectTable, partyList, dataManager, condition, facts, clientState, dailies, mailWatcher, radar, tips, memory);
         hud = new HudLocator(gameGui);
+        chocobo = new ChocoboSkin(configuration, buddyList, objectTable, clientState, condition, gameGui, framework);
 
         configWindow = new ConfigWindow(configuration, () => pluginInterface.SavePluginConfig(configuration), dailies, () =>
         {
@@ -144,6 +148,7 @@ public sealed class Plugin : IDalamudPlugin
             Raise(alert);
 
         UpdatePerch(dt);
+        fairy.CompanionAnchor = chocobo.Position;
         fairy.Draw(dt);
     }
 
@@ -422,6 +427,7 @@ public sealed class Plugin : IDalamudPlugin
         commandManager.RemoveHandler(CommandName);
         commandManager.RemoveHandler(FactCommandName);
         windowSystem.RemoveAllWindows();
+        chocobo.Dispose();
         audio.Dispose();
         mailWatcher.Dispose();
     }

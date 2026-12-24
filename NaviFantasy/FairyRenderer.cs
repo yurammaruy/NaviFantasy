@@ -22,6 +22,7 @@ public sealed class FairyRenderer
     private const float FlapFps = 60f;       // 8 frames -> ~7.5 flaps per second
     private const float BaseSize = 160f;     // pixels at Scale = 1
     private const float ShoulderHeight = 1.45f;    // world units (yalms) above the feet: where her "home" is
+    private const float CompanionHeight = 1.2f;    // world units above the chocobo's feet, when she takes its place
     private const float SideDistanceYalms = 0.9f;  // how far to the side of the character she hovers
     private const float WanderYalms = 0.18f;       // how far she flutters around that spot
     private const float MouseMargin = 44f;         // she keeps at least this many pixels away from the mouse cursor
@@ -91,6 +92,12 @@ public sealed class FairyRenderer
         bubble = new SpeechBubble(textureProvider, Path.Combine(assetsDir, "speech_bubble.png"));
     }
 
+    /// <summary>
+    /// World position of the chocobo companion she is replacing (null = normal mode, next to the player).
+    /// While set she stays where the chocobo is and does not fly to the HUD.
+    /// </summary>
+    public Vector3? CompanionAnchor { get; set; }
+
     /// <summary>Makes the fairy say something in a speech bubble, with a burst of sparkles.</summary>
     public void Say(string text)
     {
@@ -147,16 +154,20 @@ public sealed class FairyRenderer
         if (!sheet.TryGetWrap(out var texture, out _) || texture == null)
             return;
 
-        if (!gameGui.WorldToScreen(player.Position + new Vector3(0f, ShoulderHeight, 0f), out var shoulder))
+        var anchored = CompanionAnchor.HasValue;
+        var basePos = CompanionAnchor ?? player.Position;
+        var height = anchored ? CompanionHeight : ShoulderHeight;
+
+        if (!gameGui.WorldToScreen(basePos + new Vector3(0f, height, 0f), out var shoulder))
             return; // behind the camera / off screen
-        if (!gameGui.WorldToScreen(player.Position, out var feet))
+        if (!gameGui.WorldToScreen(basePos, out var feet))
             feet = shoulder + new Vector2(0f, 120f);
 
         var scale = config.Scale;
         var half = BaseSize * scale * 0.5f;
         var unit = BaseSize * scale / 48f;   // 1.0 at the default size (0.30x)
         var gs = ImGuiHelpers.GlobalScale;
-        var pxPerYalm = MathF.Max(24f, MathF.Abs(feet.Y - shoulder.Y) / ShoulderHeight); // how big the character looks on screen
+        var pxPerYalm = MathF.Max(24f, MathF.Abs(feet.Y - shoulder.Y) / height); // how big the character looks on screen
         var vp = ImGui.GetMainViewport();
         time += dt;
 
@@ -198,12 +209,17 @@ public sealed class FairyRenderer
 
         // Where she wants to be: next to the character's shoulder, or over the HUD number she is talking about.
         Vector2 home;
-        if (perchPos.HasValue && time < perchUntil)
+        if (!anchored && perchPos.HasValue && time < perchUntil)
         {
             if (perchBeside)
                 home = perchPos.Value + new Vector2(perchSize.X * 0.5f + half + 10f * unit, 0f) + bob * 0.2f;
             else
                 home = perchPos.Value + new Vector2(0f, -(half + 14f * unit)) + bob * 0.35f;
+        }
+        else if (anchored)
+        {
+            // She is the chocobo now: she flutters where it is.
+            home = shoulder + wander * (WanderYalms * pxPerYalm * (calm ? 0.12f : 1f)) + bob * (calm ? 0.3f : 1f);
         }
         else
         {

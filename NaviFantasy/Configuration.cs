@@ -32,6 +32,9 @@ public class Configuration : IPluginConfiguration
     /// <summary>Warn about unread letters in the Moogle mailbox.</summary>
     public bool RemindMail { get; set; } = true;
 
+    /// <summary>The fairy takes the place of your chocobo companion (only on your screen).</summary>
+    public bool ChocoboAsNavi { get; set; } = false;
+
     // ---------------------------------------------------------------- boss helper (each part can be switched on/off)
     public bool BossHelperEnabled { get; set; } = true;
     public bool AlertUpcoming { get; set; } = true;
