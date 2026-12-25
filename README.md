@@ -1,106 +1,93 @@
+<div align="center">
+
+<img src="images/banner.jpg" alt="Navi Fantasy" width="100%">
+
+<img src="images/icon.png" alt="" width="110">
+
 # Navi Fantasy
+### Hey! Sua fada companheira em Eorzea.
 
-A Dalamud plugin for FINAL FANTASY XIV: a Navi-inspired fairy flutters around your character
-and plays a short "Hey!" sound every 30 seconds, with a speech bubble.
+![FFXIV](https://img.shields.io/badge/FFXIV-Dalamud-2b6cff)
 
-**Status:** v0.1 (early test build)
+**[✨ Abra a página mágica: a fada segue o seu mouse, com música](https://yurammaruy.github.io/NaviFantasy/?lang=pt)**
 
-## Install (players)
-1. In game, type `/xlsettings` and open the **Experimental** tab.
-2. Under **Custom Plugin Repositories**, paste this link in the empty box, then click the **+** button:
+**🇧🇷 Português** · [🇺🇸 English](docs/README.en.md) · [🇯🇵 日本語](docs/README.ja.md) · [🇩🇪 Deutsch](docs/README.de.md) · [🇫🇷 Français](docs/README.fr.md)
 
-       https://github.com/yurammaruy/NaviFantasy/releases/download/latest/repo.json
+</div>
 
-3. Click the **Save** button (bottom right).
-4. Type `/xlplugins`, search for **Navi Fantasy** in *All Plugins* and click **Install**.
+<p align="center"><img src="images/titles/pt_about.png" alt="Conheça a Navi" width="640"></p>
 
-## Features
-- Glowing fairy with translucent wings, a fast flap animation, a halo and a trail of sparkles.
-- She hovers next to your character's shoulder (left or right, switching from time to time), never in front of it.
-  While she is saying something she moves much less, so the message is easy to read.
-- She dodges your mouse cursor: when it gets close she quickly moves away, around it, without leaving the screen,
-  so she never gets in the way when you click on something. Her speech bubble is rigidly attached to her: it never
-  moves on its own, only together with her.
-- She reads your **character name and job**, and calls you by your first name.
-- Every message starts with a "Hey!" (sound + bubble) followed by the actual tip.
-- **PvE, any role:** warns you when your **HP** or **mana** drops below a configurable percentage, and flies to the
-  HP / MP numbers on your HUD to tell you.
-- **In a party (dungeons etc.):**
-  - **Tank:** tells you when your allies are taking damage.
-  - **Healer:** tells you which ally needs healing and flies to that ally's name in the party list; when several allies
-    need healing at once she names them all and flies next to those names.
-  - **DPS:** only your own HP and mana.
-- **Boss fights (own tab in the settings; every part can be switched on or off separately).** Only in boss fights, the fairy
-  reads what the enemy is casting and gives one short tip for your role:
-  - an area on the floor or around the boss: "get out of the red area", and she warns you right away if you are standing in it;
-  - a line or a cone in front of the boss: "step to the side / stay behind it" (the tank is told to turn the boss away from
-    the group, the healer to heal from the side);
-  - damage to everyone or a heavy hit on one target: "get ready for damage";
-  - an ally was marked: "stay away from them, or move in close if it is a group hit", and "everyone was marked: spread out";
-  - an attack that can push or pull you: "watch the edge!".
-  She does not recognise individual bosses by name: she reads the type of attack the game reports, so she cannot know every
-  mechanic of every fight. `/navi boss` makes every fight count as a boss fight (if she does not recognise one).
-  `/navi record` saves every enemy attack she sees to a file, so tips for one specific attack can be added in
-  `Assets/mechanics.json` (`[ { "action": 12345, "tip": { "pt": "...", "en": "..." } } ]`).
-- **She learns each boss.** The first time she fights a boss she says so once ("this is my first time against him, I'm
-  scared but I'll do my best") and starts a small file for it. In every fight she notes which attacks come, when
-  (counted from the pull) and whether they hurt you or knocked you down. From the next fight on she announces an
-  attack a few seconds **before** it starts and reminds you which ones hurt you. Everything is stored on your
-  computer (`pluginConfigs/NaviFantasy/learned/`) and can be erased from the settings.
-  She also notes **where you were standing** when each attack landed and whether you got hurt, and learns from that
-  without needing to understand the attack: "last time, staying behind the boss worked", "last time, staying close to
-  Rin worked". She says it as what happened last time,
-  never as a promise.
-  Attacks aimed at a spot on the floor are now located with the position the game stores for the cast.
-  The tips are generic. Tips for one specific attack can be added in `Assets/mechanics.json`
-  (`[ { "action": 12345, "tip": { "pt": "...", "en": "..." } } ]`). `/navi boss` makes every fight count as a boss fight (if she does not recognise one). `/navi record` saves every enemy attack you meet to
-  a file, so tips can be written from real data.
-- **Curiosities:** for every hour spent in a safe area (the main cities and residential districts, out of combat)
-  she tells a random "Did you know?" fact (100 facts, none repeats until all were told). The hour counter pauses
-  outside those areas and resumes when you come back; it only starts over after she told a curiosity or when the
-  game is closed.
-- **Daily roulettes:** after login (and every 2 hours) she reminds you of the Duty Roulettes whose daily bonus is
-  still pending. Which roulettes count can be chosen in the settings.
-- **Unread mail:** she tells you when you have unread Moogle letters (best effort: it watches the HUD letter icon).
-- **Eat and drink:** every 1h11 she reminds you that your character does not need food or water, but you do.
-- **When your character goes down** she says a short, kind message (22 different ones, in your language).
-- **PvP:** the fairy is switched off (PvP features will come later).
-- **Languages:** everything she says and shows (messages, settings, commands, curiosities) is available in
-  Brazilian Portuguese, English, Japanese, German and French. Pick one in the settings (`/navi`).
+**Você olhava para o chefe e não viu o HP sumir? A roleta diária passou em branco? Três horas jogando sem um copo d'água?**
 
-## Why this project exists
-Navi Fantasy is meant to help players with autism and ADHD to play FINAL FANTASY XIV: gentle reminders for the things
-that are easy to forget (dailies, mail, eating and drinking, low HP), kept short and readable, in the player's language.
-It is also a love letter to a certain annoying and very useful fairy.
+A Navi Fantasy é um plugin do Dalamud que coloca uma fada luminosa ao seu lado. Ela bate as asas, deixa um rastro de brilho, chama você pelo primeiro nome e avisa na hora certa, em frases curtas. Flutua perto do ombro sem tampar o personagem e desvia sozinha do mouse.
 
-## Commands
-- `/navi` opens the settings (language, size, HP %, mana %, healer ally %, reminders).
-- `/navi status` shows what she detected: name, job, role, HP/MP, group, PvP.
-- `/navi test <hp|mp|heal|tank|boss|fact|daily|mail|water>` plays a sample alert so you can see it without waiting for the real thing.
-- `/navi roulettes` lists the roulettes and whether today's bonus is done; `/navi mail` shows what the mail detector sees.
-- `/navi boss` makes every fight count as a boss fight; `/navi record` records the enemy attacks she sees.
-- `/ykff14` ("You Know FF14") makes her tell a random curiosity right now.
+<p align="center"><img src="images/titles/pt_alerts.png" alt="Ela cuida de você" width="640"></p>
 
-## Build (developers)
-Requires the .NET 10 SDK.
+| | |
+|:-:|---|
+| ❤️ | **HP e mana**<br>Avisa quando caem abaixo do limite que você escolher e voa até os números na tela. |
+| 🛡️ | **Em grupo**<br>Healer descobre quem precisa de cura; tank sabe quando os aliados apanham. |
+| 📅 | **Rotina**<br>Lembra das roletas diárias pendentes e das cartas Moogle não lidas. |
+| 💧 | **Saúde**<br>A cada 1h11 lembra você de comer e beber. Quando o personagem cai, deixa uma palavra gentil. |
+| ✨ | **Você sabia?**<br>Uma curiosidade sobre o jogo a cada hora de descanso na cidade, entre 100 diferentes. |
+| ⏱️ | **Seu ritmo**<br>Cada fala fica na tela de 3 a 10 segundos, como você preferir. |
 
-1. `dotnet build -c Release`
-2. In game: `/xlsettings` > **Experimental** > **Dev Plugin Locations**, add the folder with the built `NaviFantasy.dll`.
-3. `/xlplugins` > **Dev Tools** > enable **Navi Fantasy**.
+<p align="center"><img src="images/titles/pt_boss.png" alt="Chefes sem susto" width="640"></p>
 
-Every push to `main` is built automatically by GitHub Actions and published as the **latest** release together with
-a fresh `repo.json`. The version number goes up on every build (0.2.<build number>.0), so Dalamud offers the update
-by itself. The `repo.json` in the repository is only the template for that file.
+- Lê o que o inimigo está conjurando e dá uma dica curta para a sua função.
+- Avisa áreas vermelhas, linhas, cones, dano no grupo, marcações e golpes que empurram.
+- **Aprende cada chefe:** na próxima luta avisa alguns segundos antes e lembra o que machucou você.
+- Cada parte pode ser ligada ou desligada. No PvP a fada fica desativada.
 
-## Custom sound
-The sound is `NaviFantasy/Assets/hey_listen.mp3` (made by the author as a sound-alike, not an official recording).
-To use another sound, replace that file with your own MP3 and rebuild.
+<p align="center"><img src="images/titles/pt_chocobo.png" alt="Chocobo vira fada" width="640"></p>
 
-## AI disclosure
-This plugin was written with heavy AI assistance (Claude, by Anthropic) at the "Copilot" level, and the
-wing animation was generated with scripts. If you ever submit it to the official Dalamud plugin repository,
-read https://dalamud.dev/plugin-publishing/ai-policy first and disclose this in your pull request.
+Ative em **Geral** e seu chocobo de batalha dá lugar à fada. Ela **voa em círculos** ao conjurar, **avança no inimigo** ao atacar e ganha uma **barra própria**, com os ícones de buffs logo abaixo. Em combate fala só o essencial: seu HP, o golpe do inimigo, o poder que ela vai usar e o HP dela. A troca acontece na sua tela.
 
-## Disclaimer
-Unofficial fan project, not affiliated with Nintendo or Square Enix. Third-party plugins are not supported
-by Square Enix; use at your own risk.
+<p align="center"><img src="images/titles/pt_style.png" alt="Do seu jeito" width="640"></p>
+
+- **Nome:** batize sua fada. Em branco, ela é a Navi.
+- **Cor:** barras RGB, código hexadecimal e um botão Padrão.
+- **Tamanho:** ajuste como quiser.
+- **Idiomas:** português, inglês, japonês, alemão e francês.
+
+<p align="center"><img src="images/titles/pt_share.png" alt="Fadas compartilhadas" width="640"></p>
+
+**Opcional.** Seus amigos podem ver a sua fada, e você a deles: cor, modo e movimentos. Falas e sons continuam só seus. A fada dos outros fica menor com a distância, e a aba **Arcadia** lista quem está por perto e o nome de cada fada.
+
+**Precisa de:** Penumbra · Glamourer · PlayerSync ou Lightless Sync (o mesmo para os dois) · Navi Fantasy
+
+1. Na aba **Fada**, clique em **Gerar mod para o Penumbra** e confirme a pasta de mods.
+2. No Penumbra, ative **NaviFantasy Aparencia** e digite `/penumbra redraw self`.
+3. Marque **Ativar** para ver as fadas dos amigos pareados.
+4. Mudou a cor ou o modo? Clique em **Aplicar mudança**. Algo estranho? Use o **Tutorial** ou o **Diagnóstico**.
+
+<p align="center"><img src="images/titles/pt_install.png" alt="Instale em 1 minuto" width="640"></p>
+
+1. No jogo, digite `/xlsettings` e abra a aba **Experimental**.
+2. Em **Custom Plugin Repositories**, cole o link, clique em **+** e salve.
+3. Digite `/xlplugins`, procure **Navi Fantasy** e clique em **Install**.
+
+```
+https://github.com/yurammaruy/NaviFantasy/releases/download/latest/repo.json
+```
+
+<p align="center"><img src="images/titles/pt_cmd.png" alt="Comandos" width="640"></p>
+
+| | |
+|---|---|
+| `/navi` | abre as configurações |
+| `/navi status` | mostra o que ela detectou |
+| `/navi test <tipo>` | toca um aviso de exemplo |
+| `/navi roulettes` | mostra as roletas do dia |
+| `/navi mail` | mostra o que o detector de cartas vê |
+| `/navi boss` | trata toda luta como luta de chefe |
+| `/navi record` | grava os ataques inimigos |
+| `/ykff14` | conta uma curiosidade |
+
+💙 **Feita com carinho** para ajudar jogadores com autismo e TDAH: lembretes gentis para o que é fácil esquecer. E uma carta de amor a uma certa fada irritante e muito útil.
+
+Para desenvolvedores: SDK do .NET 10, `dotnet build -c Release`.
+
+---
+
+<sub>Projeto de fã não oficial, sem afiliação com a Nintendo ou a Square Enix. Plugins de terceiros não são suportados pela Square Enix; use por sua conta e risco.</sub>
