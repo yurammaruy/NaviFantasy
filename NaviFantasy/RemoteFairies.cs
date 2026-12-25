@@ -15,7 +15,7 @@ public sealed unsafe class RemoteFairies : IDisposable
 {
     private const float Range = 40f;      // yalms
     private const int MaxFairies = 8;
-    private const float ReadEvery = 0.5f; // one player at a time, to stay light
+    private const float ReadEvery = 0.25f; // one player at a time, to stay light
 
     private sealed class Remote(FairyRenderer fairy)
     {
@@ -35,6 +35,8 @@ public sealed unsafe class RemoteFairies : IDisposable
     private readonly PenumbraMod mod;
     private readonly Func<Func<IGameObject?>, FairyRenderer> createFairy;
     private readonly Dictionary<uint, Remote> remotes = new(); // by player entity id
+    private readonly Dictionary<uint, (FairyLook Look, string Player)> known = new(); // seen before: shown again at once
+    private readonly HashSet<uint> checkedOnce = new();
     private float readTimer;
     private int nextToRead;
 
@@ -139,6 +141,13 @@ public sealed unsafe class RemoteFairies : IDisposable
             .Where(p => p.EntityId != me.EntityId && Vector3.Distance(p.Position, me.Position) <= Range)
             .ToList();
 
+        // Whoever had a fairy a moment ago gets her back without waiting for a turn.
+        foreach (var seen in players)
+        {
+            if (known.TryGetValue(seen.EntityId, out var memory) && !remotes.ContainsKey(seen.EntityId))
+                Add(seen.EntityId, memory.Look, memory.Player);
+        }
+
         // Your own mod takes one turn of the round too.
         nextToRead = (nextToRead + 1) % (players.Count + 1);
         if (nextToRead == players.Count)
@@ -147,26 +156,36 @@ public sealed unsafe class RemoteFairies : IDisposable
             return;
         }
 
-        var player = players[nextToRead];
+        // Newcomers go first; then everyone takes turns.
+        var player = players.FirstOrDefault(c => !checkedOnce.Contains(c.EntityId)) ?? players[nextToRead];
+        checkedOnce.Add(player.EntityId);
+
         var look = mod.Read(player.ObjectIndex);
         if (look == null)
         {
+            known.Remove(player.EntityId);
             Remove(player.EntityId);
             return;
         }
 
-        if (!remotes.TryGetValue(player.EntityId, out var remote))
+        var name = Short(player.Name.TextValue);
+        known[player.EntityId] = (look.Value, name);
+        Add(player.EntityId, look.Value, name);
+    }
+
+    private void Add(uint id, FairyLook look, string player)
+    {
+        if (!remotes.TryGetValue(id, out var remote))
         {
             if (remotes.Count >= MaxFairies)
                 return;
 
-            var id = player.EntityId;
             remotes[id] = remote = new Remote(createFairy(() => objectTable.SearchByEntityId(id)));
         }
 
-        remote.Look = look.Value;
-        remote.Player = Short(player.Name.TextValue);
-        remote.Fairy.ColorOverride = look.Value.ColorHex;
+        remote.Look = look;
+        remote.Player = player;
+        remote.Fairy.ColorOverride = look.ColorHex;
     }
 
     private void OnAction(uint casterId, uint targetId)

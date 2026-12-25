@@ -82,6 +82,7 @@ public sealed class FairyRenderer
     private float circleUntil;
     private float lungeStart = -10f;
     private Vector3 lungeTarget;
+    private float depth = 1f; // size of another player's fairy: smaller the farther away she is
 
     public FairyRenderer(
         Configuration config,
@@ -203,11 +204,23 @@ public sealed class FairyRenderer
         if (!gameGui.WorldToScreen(basePos, out var feet))
             feet = shoulder + new Vector2(0f, 120f);
 
-        var scale = config.Scale;
+        // Another player's fairy shrinks with distance, in the same proportion as her owner compared with your character.
+        var remote = Owner != null;
+        var rawPxPerYalm = MathF.Abs(feet.Y - shoulder.Y) / height;
+        if (remote && objectTable.LocalPlayer is { } me
+            && gameGui.WorldToScreen(me.Position + new Vector3(0f, ShoulderHeight, 0f), out var myShoulder)
+            && gameGui.WorldToScreen(me.Position, out var myFeet))
+        {
+            var mine = MathF.Abs(myFeet.Y - myShoulder.Y) / ShoulderHeight;
+            if (mine > 8f) // looking straight down tells nothing: keep the last value
+                depth = Math.Clamp(rawPxPerYalm / mine, 0.08f, 1.15f);
+        }
+
+        var scale = config.Scale * depth;
         var half = BaseSize * scale * 0.5f;
         var unit = BaseSize * scale / 48f;   // 1.0 at the default size (0.30x)
         var gs = ImGuiHelpers.GlobalScale;
-        var pxPerYalm = MathF.Max(24f, MathF.Abs(feet.Y - shoulder.Y) / height); // how big the character looks on screen
+        var pxPerYalm = MathF.Max(remote ? 2f : 24f, rawPxPerYalm); // how big the character looks on screen
         var vp = ImGui.GetMainViewport();
         time += dt;
 
@@ -245,7 +258,7 @@ public sealed class FairyRenderer
         }
 
         // Small constant hovering wobble.
-        var bob = new Vector2(MathF.Sin(time * 3.1f) * 8f, MathF.Sin(time * 4.3f) * 10f) * MathF.Max(unit, 0.6f);
+        var bob = new Vector2(MathF.Sin(time * 3.1f) * 8f, MathF.Sin(time * 4.3f) * 10f) * (remote ? unit : MathF.Max(unit, 0.6f));
 
         // Where she wants to be: next to the character's shoulder, or over the HUD number she is talking about.
         Vector2 home;
@@ -263,7 +276,7 @@ public sealed class FairyRenderer
         }
         else
         {
-            var sideDistance = MathF.Max(SideDistanceYalms * pxPerYalm, half * 1.8f + 16f * gs);
+            var sideDistance = MathF.Max(SideDistanceYalms * pxPerYalm, half * 1.8f + 16f * gs * depth);
             var x = shoulder.X + side * sideDistance;
             if (x < vp.Pos.X + half || x > vp.Pos.X + vp.Size.X - half)
             {
@@ -291,7 +304,7 @@ public sealed class FairyRenderer
             }
             else if (CompanionCasting || time < circleUntil)
             {
-                var radius = MathF.Max(36f * gs, 0.6f * pxPerYalm);
+                var radius = MathF.Max(36f * gs * depth, 0.6f * pxPerYalm);
                 var turn = time * 9f; // about 1.4 turns per second
                 home = shoulder + new Vector2(MathF.Cos(turn) * radius, MathF.Sin(turn) * radius * 0.5f);
                 animating = true;
@@ -304,7 +317,7 @@ public sealed class FairyRenderer
         // without leaving the screen.
         var sprint = false;
         var mouse = ImGui.GetMousePos();
-        if (!animating && mouse.X > -5000f && mouse.Y > -5000f)
+        if (!remote && !animating && mouse.X > -5000f && mouse.Y > -5000f)
         {
             var margin = MouseMargin * gs;
             var boxMin = relMin;

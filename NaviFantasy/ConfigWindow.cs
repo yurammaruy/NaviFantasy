@@ -180,7 +180,17 @@ public sealed class ConfigWindow : Window
         if (ImGui.InputText($"{Loc.Get("cfg_name")}##fairyname", ref name, 24))
             config.FairyName = name;
         if (ImGui.IsItemDeactivatedAfterEdit())
+        {
             save();
+            if (Penumbra != null && config.PenumbraModPath.Length > 0)
+            {
+                OnFramework(() =>
+                {
+                    penumbraStatus = Penumbra.Apply(); // the name travels inside the mod
+                    save();
+                });
+            }
+        }
 
         ImGui.TextDisabled(Loc.Get("cfg_name_note"));
 

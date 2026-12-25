@@ -278,6 +278,16 @@ public sealed class PenumbraMod
             return $"{(loaded.Count > 0 ? string.Join(", ", loaded) : "that file is NOT loaded")} | files: {resources.Count}, navi: {ours}";
         });
 
+        Step("9 Fairy name in the mod", () =>
+        {
+            var file = Directory.GetFiles(folder, "navi_*.mtrl").FirstOrDefault();
+            if (file == null)
+                return "no file";
+
+            var name = ReadName(File.ReadAllBytes(file));
+            return name.Length > 0 ? name : "(blank: shows as Navi)";
+        });
+
         return report.ToString();
     }
 
