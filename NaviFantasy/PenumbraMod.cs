@@ -10,10 +10,11 @@ using Dalamud.Plugin.Services;
 
 namespace NaviFantasy;
 
-/// <summary>What a player's fairy looks like. Nothing else travels: no name, no messages, no sounds.</summary>
+/// <summary>What a player's fairy looks like, and her name for the Arcadia list. No messages, no sounds.</summary>
 /// <param name="ColorHex">"#RRGGBB", or blank for the original colour.</param>
 /// <param name="Chocobo">True if she takes the place of the chocobo companion.</param>
-public readonly record struct FairyLook(string ColorHex, bool Chocobo);
+/// <param name="Name">Blank if she was never renamed (or the mod was made by an older version).</param>
+public readonly record struct FairyLook(string ColorHex, bool Chocobo, string Name);
 
 /// <summary>
 /// The "messenger" mod. Penumbra mods only replace game files, so the look is written at the end of a copy of one of the
@@ -24,6 +25,10 @@ public sealed class PenumbraMod
     public const string ModName = "NaviFantasy Aparencia";
     private const string Magic = "NAVIFY01";
     private const int TagLength = 16; // magic (8) + colour (6) + mode (1) + '\n'
+
+    // The name sits just before the tag, so older versions still find the look at the very end.
+    private const string NameMagic = "NVNM";
+    private const int NameLength = 64; // magic (4) + up to 60 bytes of UTF-8, padded with zeros
 
     private readonly IDataManager dataManager;
     private readonly Configuration config;
@@ -78,17 +83,42 @@ public sealed class PenumbraMod
     {
         try
         {
-            var tag = MtrlTag.Read(File.ReadAllBytes(path), TagLength);
-            if (tag == null || !tag.StartsWith(Magic, StringComparison.Ordinal))
+            var material = File.ReadAllBytes(path);
+            var bytes = MtrlTag.Read(material, TagLength);
+            if (bytes == null)
+                return null;
+
+            var tag = Encoding.ASCII.GetString(bytes);
+            if (!tag.StartsWith(Magic, StringComparison.Ordinal))
                 return null;
 
             var color = tag.Substring(8, 6);
-            return new FairyLook(FairyColor.TryParse(color, out _) ? "#" + color : string.Empty, tag[14] == 'C');
+            return new FairyLook(FairyColor.TryParse(color, out _) ? "#" + color : string.Empty, tag[14] == 'C', ReadName(material));
         }
         catch (Exception)
         {
             return null;
         }
+    }
+
+    private static string ReadName(byte[] material)
+    {
+        var block = MtrlTag.Read(material, NameLength + TagLength);
+        if (block == null || Encoding.ASCII.GetString(block, 0, NameMagic.Length) != NameMagic)
+            return string.Empty;
+
+        var text = Encoding.UTF8.GetString(block, NameMagic.Length, NameLength - NameMagic.Length);
+        return new string(text.Where(c => !char.IsControl(c)).ToArray()).Trim(); // it comes from someone else
+    }
+
+    private byte[] Tag(string color, char mode)
+    {
+        var tag = new byte[NameLength + TagLength];
+        Encoding.ASCII.GetBytes(NameMagic).CopyTo(tag, 0);
+        var name = Encoding.UTF8.GetBytes(config.FairyName.Trim());
+        Array.Copy(name, 0, tag, NameMagic.Length, Math.Min(name.Length, NameLength - NameMagic.Length));
+        Encoding.ASCII.GetBytes($"{Magic}{color}{mode}\n").CopyTo(tag, NameLength);
+        return tag;
     }
 
     // ------------------------------------------------------------------ export
@@ -334,12 +364,14 @@ public sealed class PenumbraMod
 
         var color = FairyColor.TryParse(config.ColorHex, out _) ? config.ColorHex.Trim().TrimStart('#') : "------";
         var mode = config.ChocoboAsNavi ? 'C' : 'P';
-        var tagged = MtrlTag.Embed(original, Encoding.ASCII.GetBytes($"{Magic}{color}{mode}\n"));
+        var tag = Tag(color, mode);
+        var tagged = MtrlTag.Embed(original, tag);
         if (tagged == null)
             return false;
 
         // A new file name for every look, so nothing keeps showing a cached one.
-        var name = $"navi_{(color == "------" ? "original" : color)}_{mode}_2.mtrl"; // "_2": never the name of an older, broken file
+        var nameId = tag.Take(NameLength).Aggregate(2166136261u, (hash, b) => (hash ^ b) * 16777619u); // changes with the fairy's name
+        var name = $"navi_{(color == "------" ? "original" : color)}_{mode}_{nameId:X8}.mtrl";
         foreach (var old in Directory.GetFiles(folder, "navi_*.mtrl"))
             File.Delete(old);
         File.WriteAllBytes(Path.Combine(folder, name), tagged);

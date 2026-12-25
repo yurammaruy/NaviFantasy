@@ -1,6 +1,5 @@
 using System;
 using System.Buffers.Binary;
-using System.Text;
 
 namespace NaviFantasy;
 
@@ -33,10 +32,10 @@ public static class MtrlTag
         return result;
     }
 
-    /// <summary>The last <paramref name="length"/> bytes of the string table, as text.</summary>
-    public static string? Read(byte[] material, int length)
+    /// <summary>The last <paramref name="length"/> bytes of the string table.</summary>
+    public static byte[]? Read(byte[] material, int length)
         => TryStrings(material, out var end, out var stringSize) && stringSize >= length
-            ? Encoding.ASCII.GetString(material, end - length, length)
+            ? material.AsSpan(end - length, length).ToArray()
             : null;
 
     private static bool TryStrings(byte[] material, out int end, out int size)

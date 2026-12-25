@@ -50,7 +50,34 @@ public sealed class ConfigWindow : Window
             ImGui.EndTabItem();
         }
 
+        if (ImGui.BeginTabItem("Arcadia###tabarcadia"))
+        {
+            DrawArcadia();
+            ImGui.EndTabItem();
+        }
+
         ImGui.EndTabBar();
+    }
+
+    // ------------------------------------------------------------------ Arcadia
+
+    private void DrawArcadia()
+    {
+        if (Others == null)
+            return;
+
+        if (!config.ShowOtherFairies || Others.Count == 0)
+        {
+            ImGui.TextDisabled(Loc.Get(config.ShowOtherFairies ? "arc_empty" : "arc_off"));
+            return;
+        }
+
+        foreach (var (player, fairy) in Others.List)
+        {
+            ImGui.TextUnformatted(player);
+            ImGui.SameLine(200f);
+            ImGui.TextUnformatted(fairy);
+        }
     }
 
     private void Toggle(string labelKey, bool current, Action<bool> set, string id)

@@ -21,6 +21,7 @@ public sealed unsafe class RemoteFairies : IDisposable
     {
         public readonly FairyRenderer Fairy = fairy;
         public FairyLook Look;
+        public string Player = string.Empty; // "First L."
         public uint ChocoboId; // the chocobo we hid for this player (0 = none)
     }
 
@@ -55,6 +56,17 @@ public sealed unsafe class RemoteFairies : IDisposable
 
     /// <summary>How many other players' fairies are on screen.</summary>
     public int Count => remotes.Count;
+
+    /// <summary>The players in sight who use the mod, with their fairies' names.</summary>
+    public IEnumerable<(string Player, string Fairy)> List => remotes.Values
+        .Select(r => (r.Player, r.Look.Name.Length > 0 ? r.Look.Name : "Navi"))
+        .OrderBy(entry => entry.Item1);
+
+    private static string Short(string name)
+    {
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length > 1 ? $"{parts[0]} {parts[^1][0]}." : name;
+    }
 
     /// <summary>True while your own character is carrying the mod.</summary>
     public bool OwnModActive { get; private set; }
@@ -153,6 +165,7 @@ public sealed unsafe class RemoteFairies : IDisposable
         }
 
         remote.Look = look.Value;
+        remote.Player = Short(player.Name.TextValue);
         remote.Fairy.ColorOverride = look.Value.ColorHex;
     }
 
