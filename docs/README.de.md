@@ -1,6 +1,5 @@
 <div align="center">
 
-<img src="../images/banner.jpg" alt="Navi Fantasy" width="100%">
 
 <img src="../images/icon.png" alt="" width="110">
 
