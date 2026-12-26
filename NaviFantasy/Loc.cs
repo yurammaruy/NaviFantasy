@@ -445,6 +445,94 @@ public static class Loc
             "Kampftipps nur gegen Bosse und besondere FATE-Gegner",
             "Conseils de combat seulement contre les boss et ennemis spéciaux d'ALÉA",
         },
+        ["call_receive"] = new[]
+        {
+            "Receber mensagens de amigos pela fada",
+            "Receive friends' messages through the fairy",
+            "妖精を通じてフレンドのメッセージを受け取る",
+            "Nachrichten von Freunden über die Fee empfangen",
+            "Recevoir les messages d'amis par la fée",
+        },
+        ["call_note"] = new[]
+        {
+            "A mensagem vai por um /tell do jogo. Se o amigo não puder recebê-la pela fada, ele a verá como um tell comum.",
+            "The message travels as an in-game /tell. If your friend cannot get it through the fairy, they see an ordinary tell.",
+            "メッセージはゲーム内の/tellで送られます。相手の妖精が受け取れない場合は、通常のtellとして表示されます。",
+            "Die Nachricht wird als /tell im Spiel verschickt. Kann dein Freund sie nicht über die Fee empfangen, sieht er einen normalen Tell.",
+            "Le message passe par un /tell du jeu. Si votre ami ne peut pas le recevoir par la fée, il le voit comme un tell ordinaire.",
+        },
+        ["call_none"] = new[]
+        {
+            "Nenhum amigo ainda. Um amigo entra nesta lista quando a fada dele aparece perto de você (opção “ver as fadas de outros jogadores” ativa).",
+            "No friends yet. A friend joins this list once their fairy shows up near you (with “see other players' fairies” enabled).",
+            "まだ誰もいません。フレンドの妖精が近くに表示されると、この一覧に追加されます（他のプレイヤーの妖精の表示を有効にしてください）。",
+            "Noch keine Freunde. Ein Freund erscheint hier, sobald seine Fee in deiner Nähe zu sehen ist (Feen anderer Spieler aktiviert).",
+            "Aucun ami pour l'instant. Un ami rejoint cette liste quand sa fée apparaît près de vous (avec les fées des autres joueurs activées).",
+        },
+        ["call_friend"] = new[]
+        {
+            "Amigo",
+            "Friend",
+            "フレンド",
+            "Freund",
+            "Ami",
+        },
+        ["call_message"] = new[]
+        {
+            "Mensagem",
+            "Message",
+            "メッセージ",
+            "Nachricht",
+            "Message",
+        },
+        ["call_send"] = new[]
+        {
+            "Enviar",
+            "Send",
+            "送信",
+            "Senden",
+            "Envoyer",
+        },
+        ["call_remove"] = new[]
+        {
+            "Remover da lista",
+            "Remove from list",
+            "一覧から削除",
+            "Aus Liste entfernen",
+            "Retirer de la liste",
+        },
+        ["call_sending"] = new[]
+        {
+            "Enviando… se não confirmar, veja o aviso do jogo no chat (amigo offline, por exemplo).",
+            "Sending… if it is not confirmed, check the game's notice in chat (friend offline, for instance).",
+            "送信中…確認されない場合は、チャットのゲームからの通知を確認してください（相手がオフラインなど）。",
+            "Wird gesendet… ohne Bestätigung bitte den Hinweis des Spiels im Chat prüfen (z. B. Freund offline).",
+            "Envoi… sans confirmation, voyez l'avis du jeu dans le chat (ami hors ligne, par exemple).",
+        },
+        ["call_sent"] = new[]
+        {
+            "Mensagem enviada.",
+            "Message sent.",
+            "送信しました。",
+            "Nachricht gesendet.",
+            "Message envoyé.",
+        },
+        ["call_heard"] = new[]
+        {
+            "{0} mandou dizer que: {1}",
+            "{0} says: {1}",
+            "{0}さんから伝言：{1}",
+            "{0} lässt ausrichten: {1}",
+            "{0} vous fait dire : {1}",
+        },
+        ["call_out"] = new[]
+        {
+            "Para {0}: {1}",
+            "To {0}: {1}",
+            "{0}へ：{1}",
+            "An {0}: {1}",
+            "À {0} : {1}",
+        },
         ["cfg_size"] = new[] { "Tamanho", "Size", "サイズ", "Größe", "Taille" },
         ["cfg_hp"] = new[]
         {

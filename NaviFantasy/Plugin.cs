@@ -39,6 +39,8 @@ public sealed class Plugin : IDalamudPlugin
     private readonly CombatVoice combatVoice;
     private readonly CompanionHud companionHud;
     private readonly RemoteFairies remoteFairies;
+    private readonly CallFairy callFairy;
+    private float callTime; // the message from a friend still on screen
     private readonly INamePlateGui namePlateGui;
     private (uint Id, string Name) shownNamePlate = (0, string.Empty);
     private readonly DailyTracker dailies;
@@ -111,6 +113,9 @@ public sealed class Plugin : IDalamudPlugin
         var penumbraMod = new PenumbraMod(pluginInterface, dataManager, configuration);
         remoteFairies = new RemoteFairies(configuration, objectTable, clientState, condition, gameGui, framework, chocobo, penumbraMod,
             owner => new FairyRenderer(configuration, assets, textureProvider, gameGui, objectTable, condition) { Owner = owner });
+        callFairy = new CallFairy(configuration, chatGui, () => pluginInterface.SavePluginConfig(configuration));
+        remoteFairies.FriendSeen = callFairy.Remember;
+        configWindow.Calls = callFairy;
         configWindow.Penumbra = penumbraMod;
         configWindow.Others = remoteFairies;
         configWindow.OnFramework = action => framework.RunOnFrameworkThread(action);
@@ -199,6 +204,8 @@ public sealed class Plugin : IDalamudPlugin
                 Raise(alert);
         }
 
+        SpeakCalls(dt);
+
         var namePlate = (chocobo.HiddenId, configuration.DisplayName);
         if (namePlate != shownNamePlate)
         {
@@ -217,6 +224,25 @@ public sealed class Plugin : IDalamudPlugin
             fairy.Lunge(enemy);
         fairy.Draw(dt);
         remoteFairies.Draw(dt);
+    }
+
+    /// <summary>A friend's message: the sound, then her saying it. It waits while she cannot be seen.</summary>
+    private void SpeakCalls(float dt)
+    {
+        callTime -= dt;
+        if (callTime > 0f || objectTable.LocalPlayer == null || gameGui.GameUiHidden || condition[ConditionFlag.BetweenAreas]
+            || condition[ConditionFlag.OccupiedInCutSceneEvent] || condition[ConditionFlag.WatchingCutscene])
+            return;
+
+        if (callFairy.Next() is not { } line)
+            return;
+
+        callTime = Math.Max(configuration.SpeechSeconds, 6);
+        audio.Play();
+        perch = HudPerch.None;
+        fairy.SetPerch(null);
+        fairy.Speak(line, callTime);
+        Say(line); // kept in the chat, in case it is missed
     }
 
     /// <summary>"Hey!" sound + bubble, then the actual message.</summary>
@@ -495,6 +521,7 @@ public sealed class Plugin : IDalamudPlugin
         commandManager.RemoveHandler(FactCommandName);
         windowSystem.RemoveAllWindows();
         namePlateGui.OnNamePlateUpdate -= OnNamePlates;
+        callFairy.Dispose();
         remoteFairies.Dispose();
         companionHud.Dispose();
         chocobo.Dispose();

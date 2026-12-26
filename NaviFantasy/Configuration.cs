@@ -44,6 +44,10 @@ public class Configuration : IPluginConfiguration
     /// <summary>The fairy's colour, "#RRGGBB". Blank = the original one.</summary>
     public string ColorHex { get; set; } = string.Empty;
 
+    /// <summary>Call Fairy: friends seen carrying the mod, and whether their messages are spoken.</summary>
+    public System.Collections.Generic.List<FairyContact> Contacts { get; set; } = new();
+    public bool ReceiveCalls { get; set; } = true;
+
     /// <summary>Draw the fairies of paired players who use the Penumbra mod.</summary>
     public bool ShowOtherFairies { get; set; } = false;
 

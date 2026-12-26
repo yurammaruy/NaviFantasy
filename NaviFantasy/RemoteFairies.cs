@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Dalamud.Game.ClientState.Conditions;
+using Dalamud.Game.ClientState.Objects.Enums;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Plugin.Services;
@@ -38,6 +39,7 @@ public sealed unsafe class RemoteFairies : IDisposable
     private readonly Dictionary<uint, (FairyLook Look, string Player)> known = new(); // seen before: shown again at once
     private readonly HashSet<uint> checkedOnce = new();
     private float readTimer;
+    private bool refreshed; // your mod was brought up to date once since the plugin started
     private int nextToRead;
 
     public RemoteFairies(Configuration config, IObjectTable objectTable, IClientState clientState, ICondition condition,
@@ -55,6 +57,9 @@ public sealed unsafe class RemoteFairies : IDisposable
         framework.Update += OnUpdate;
         actions.ActionSeen += OnAction;
     }
+
+    /// <summary>Called for every friend seen carrying the mod: name, home world, fairy name.</summary>
+    public Action<string, string, string>? FriendSeen { get; set; }
 
     /// <summary>How many other players' fairies are on screen.</summary>
     public int Count => remotes.Count;
@@ -79,6 +84,12 @@ public sealed unsafe class RemoteFairies : IDisposable
     private void CheckOwnMod()
     {
         OwnModActive = mod.Read(0, self: true) != null;
+        if (OwnModActive && !refreshed)
+        {
+            refreshed = true;
+            mod.Refresh();
+        }
+
         OwnModDisabled = !OwnModActive && mod.IsDisabled();
     }
 
@@ -168,6 +179,9 @@ public sealed unsafe class RemoteFairies : IDisposable
             Remove(player.EntityId);
             return;
         }
+
+        if (player.StatusFlags.HasFlag(StatusFlags.Friend))
+            FriendSeen?.Invoke(player.Name.TextValue, player.HomeWorld.Value.Name.ExtractText(), look.Value.Name.Length > 0 ? look.Value.Name : "Navi");
 
         var name = Short(player.Name.TextValue);
         known[player.EntityId] = (look.Value, name);

@@ -50,6 +50,12 @@ public sealed class ConfigWindow : Window
             ImGui.EndTabItem();
         }
 
+        if (ImGui.BeginTabItem("Call Fairy###tabcall"))
+        {
+            DrawCall();
+            ImGui.EndTabItem();
+        }
+
         if (ImGui.BeginTabItem("Arcadia###tabarcadia"))
         {
             DrawArcadia();
@@ -57,6 +63,71 @@ public sealed class ConfigWindow : Window
         }
 
         ImGui.EndTabBar();
+    }
+
+    // ------------------------------------------------------------------ Call Fairy
+
+    private string callContact = string.Empty; // "Name@World" of the chosen friend
+    private string callText = string.Empty;
+
+    private void DrawCall()
+    {
+        if (Calls == null)
+            return;
+
+        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + 420f);
+        Toggle("call_receive", config.ReceiveCalls, v => config.ReceiveCalls = v, "callreceive");
+        ImGui.TextDisabled(Loc.Get("call_note"));
+        ImGui.Separator();
+
+        if (config.Contacts.Count == 0)
+        {
+            ImGui.TextDisabled(Loc.Get("call_none"));
+            ImGui.PopTextWrapPos();
+            return;
+        }
+
+        static string Id(FairyContact c) => $"{c.Name}@{c.World}";
+        static string Label(FairyContact c) => $"{c.Name} @ {c.World} ({c.Fairy})";
+
+        var chosen = config.Contacts.Find(c => Id(c) == callContact);
+        ImGui.SetNextItemWidth(320f);
+        if (ImGui.BeginCombo($"{Loc.Get("call_friend")}##callfriend", chosen == null ? "-" : Label(chosen)))
+        {
+            foreach (var contact in config.Contacts)
+            {
+                if (ImGui.Selectable(Label(contact), contact == chosen))
+                    callContact = Id(contact);
+            }
+
+            ImGui.EndCombo();
+        }
+
+        ImGui.SetNextItemWidth(320f);
+        ImGui.InputText($"{Loc.Get("call_message")}##calltext", ref callText, 400);
+        var length = callText.Trim().Length;
+        ImGui.TextDisabled($"{length}/{CallFairy.MaxLength}");
+
+        ImGui.BeginDisabled(chosen == null || length == 0 || length > CallFairy.MaxLength || !Calls.CanSend);
+        if (ImGui.Button($"{Loc.Get("call_send")}##callsend") && chosen != null)
+        {
+            var (to, text) = (chosen, callText);
+            OnFramework(() => Calls.Send(to, text));
+            callText = string.Empty;
+        }
+
+        ImGui.EndDisabled();
+
+        if (chosen != null)
+        {
+            ImGui.SameLine();
+            if (ImGui.SmallButton($"{Loc.Get("call_remove")}##callremove"))
+                Calls.Forget(chosen);
+        }
+
+        if (Calls.Status.Length > 0)
+            ImGui.TextDisabled(Loc.Get(Calls.Status));
+        ImGui.PopTextWrapPos();
     }
 
     // ------------------------------------------------------------------ Arcadia
@@ -258,6 +329,7 @@ public sealed class ConfigWindow : Window
     /// <summary>Set by the plugin: the Penumbra mod and the other players' fairies.</summary>
     public PenumbraMod? Penumbra { get; set; }
     public RemoteFairies? Others { get; set; }
+    public CallFairy? Calls { get; set; }
     public Action<Action> OnFramework { get; set; } = action => action();
 
     private (string Key, string Arg) penumbraStatus = (string.Empty, string.Empty);

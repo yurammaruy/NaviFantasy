@@ -245,6 +245,36 @@ public sealed class PenumbraMod
         }
     }
 
+    /// <summary>
+    /// Rewrites a mod that no longer matches your settings (made by an older version, or before a rename),
+    /// so nobody has to remember "apply change". Framework thread only.
+    /// </summary>
+    public void Refresh()
+    {
+        try
+        {
+            var folder = Clean(config.PenumbraModPath);
+            if (folder.Length == 0 || !IsOurMod(folder))
+                return;
+
+            var file = Directory.GetFiles(folder, "navi_*.mtrl").FirstOrDefault();
+            if (file == null)
+                return;
+
+            var wanted = Tag(Color(), config.ChocoboAsNavi ? 'C' : 'P');
+            var current = MtrlTag.Read(File.ReadAllBytes(file), wanted.Length);
+            if (current == null || !current.SequenceEqual(wanted))
+                Apply();
+        }
+        catch (Exception)
+        {
+            // The button in the Fairy tab reports what is wrong.
+        }
+    }
+
+    private string Color()
+        => FairyColor.TryParse(config.ColorHex, out _) ? config.ColorHex.Trim().TrimStart('#') : "------";
+
     /// <summary>A plain report of every step between the mod folder and your character. Framework thread only.</summary>
     public string Diagnose()
     {
@@ -390,7 +420,7 @@ public sealed class PenumbraMod
         if (original == null)
             return false;
 
-        var color = FairyColor.TryParse(config.ColorHex, out _) ? config.ColorHex.Trim().TrimStart('#') : "------";
+        var color = Color();
         var mode = config.ChocoboAsNavi ? 'C' : 'P';
         var tag = Tag(color, mode);
         var tagged = MtrlTag.Embed(original, tag);
