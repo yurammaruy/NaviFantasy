@@ -429,6 +429,22 @@ public static class Loc
             "Aktiviere im Feen-Tab die Feen anderer Spieler.",
             "Activez les fées des autres joueurs dans l'onglet Fée.",
         },
+        ["cfg_volume"] = new[]
+        {
+            "Volume da fada",
+            "Fairy volume",
+            "妖精の音量",
+            "Lautstärke der Fee",
+            "Volume de la fée",
+        },
+        ["cfg_tips_bossonly"] = new[]
+        {
+            "Dicas de luta só contra chefes e inimigos especiais de FATE",
+            "Fight tips only against bosses and special FATE enemies",
+            "戦闘のヒントはボスとF.A.T.E.の特別な敵のみ",
+            "Kampftipps nur gegen Bosse und besondere FATE-Gegner",
+            "Conseils de combat seulement contre les boss et ennemis spéciaux d'ALÉA",
+        },
         ["cfg_size"] = new[] { "Tamanho", "Size", "サイズ", "Größe", "Taille" },
         ["cfg_hp"] = new[]
         {

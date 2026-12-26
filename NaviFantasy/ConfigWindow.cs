@@ -90,6 +90,19 @@ public sealed class ConfigWindow : Window
         }
     }
 
+    /// <summary>Rewrites the installed Penumbra mod (if there is one) with the current look.</summary>
+    private void UpdateMod()
+    {
+        if (Penumbra == null || config.PenumbraModPath.Length == 0)
+            return;
+
+        OnFramework(() =>
+        {
+            penumbraStatus = Penumbra.Apply();
+            save();
+        });
+    }
+
     private void IntSlider(string labelKey, int current, int min, int max, string format, Action<int> set, string id)
     {
         var value = current;
@@ -130,9 +143,14 @@ public sealed class ConfigWindow : Window
         if (ImGui.IsItemDeactivatedAfterEdit())
             save();
 
+        IntSlider("cfg_volume", config.Volume, Configuration.MinVolume, 100, "%d%%", v => config.Volume = v, "volume");
         IntSlider("cfg_speech", config.SpeechSeconds, 3, 10, "%d s", v => config.SpeechSeconds = Math.Clamp(v, 3, 10), "speech");
 
-        Toggle("cfg_chocobo", config.ChocoboAsNavi, v => config.ChocoboAsNavi = v, "chocobo");
+        Toggle("cfg_chocobo", config.ChocoboAsNavi, v =>
+        {
+            config.ChocoboAsNavi = v;
+            UpdateMod();
+        }, "chocobo");
         ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + 420f);
         ImGui.TextDisabled(Loc.Get("cfg_chocobo_note"));
         ImGui.PopTextWrapPos();
@@ -165,6 +183,7 @@ public sealed class ConfigWindow : Window
             }
         }
 
+        Toggle("cfg_tips_bossonly", config.TipsOnlyAgainstBosses, v => config.TipsOnlyAgainstBosses = v, "tipsbossonly");
         Toggle("cfg_combat_bossonly", config.CombatAlertsOnlyInBossFights, v => config.CombatAlertsOnlyInBossFights = v, "combatbossonly");
         Toggle("cfg_support", config.SupportMessages, v => config.SupportMessages = v, "support");
         Toggle("cfg_mail", config.RemindMail, v => config.RemindMail = v, "mail");
@@ -182,14 +201,7 @@ public sealed class ConfigWindow : Window
         if (ImGui.IsItemDeactivatedAfterEdit())
         {
             save();
-            if (Penumbra != null && config.PenumbraModPath.Length > 0)
-            {
-                OnFramework(() =>
-                {
-                    penumbraStatus = Penumbra.Apply(); // the name travels inside the mod
-                    save();
-                });
-            }
+            UpdateMod();
         }
 
         ImGui.TextDisabled(Loc.Get("cfg_name_note"));

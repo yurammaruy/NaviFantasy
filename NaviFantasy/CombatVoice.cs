@@ -22,6 +22,7 @@ public sealed class CombatVoice
     private readonly IDataManager dataManager;
     private readonly ICondition condition;
     private readonly ChocoboSkin chocobo;
+    private readonly BossRadar radar;
 
     private float clock;
     private float nextMyHp;
@@ -32,13 +33,14 @@ public sealed class CombatVoice
     private ulong lastEnemy;
     private uint lastEnemyAction;
 
-    public CombatVoice(Configuration config, IObjectTable objectTable, IDataManager dataManager, ICondition condition, ChocoboSkin chocobo)
+    public CombatVoice(Configuration config, IObjectTable objectTable, IDataManager dataManager, ICondition condition, ChocoboSkin chocobo, BossRadar radar)
     {
         this.config = config;
         this.objectTable = objectTable;
         this.dataManager = dataManager;
         this.condition = condition;
         this.chocobo = chocobo;
+        this.radar = radar;
     }
 
     /// <summary>True while these messages are the only ones she says.</summary>
@@ -54,16 +56,19 @@ public sealed class CombatVoice
         if (player == null || player.IsDead || chocobo.Companion is not IBattleChara companion)
             return null;
 
-        if (IsLow(player.CurrentHp, player.MaxHp) && clock >= nextMyHp)
+        // Against ordinary enemies she may be told to skip the warnings; she still says what she is about to use.
+        var warn = !config.TipsOnlyAgainstBosses || radar.SpecialFight;
+
+        if (warn && IsLow(player.CurrentHp, player.MaxHp) && clock >= nextMyHp)
         {
             nextMyHp = clock + HpRepeatSeconds;
             return Warning(Loc.Get("combat_hp"));
         }
 
-        if (EnemyCast(player, companion) is { } enemyAction)
+        if (warn && EnemyCast(player, companion) is { } enemyAction)
             return Warning(Loc.Get("combat_enemy", enemyAction));
 
-        if (!companion.IsDead && IsLow(companion.CurrentHp, companion.MaxHp) && clock >= nextHisHp)
+        if (warn && !companion.IsDead && IsLow(companion.CurrentHp, companion.MaxHp) && clock >= nextHisHp)
         {
             nextHisHp = clock + HpRepeatSeconds;
             return Warning(Loc.Get("combat_my_hp"));

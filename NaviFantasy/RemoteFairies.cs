@@ -78,7 +78,7 @@ public sealed unsafe class RemoteFairies : IDisposable
 
     private void CheckOwnMod()
     {
-        OwnModActive = mod.Read(0) != null;
+        OwnModActive = mod.Read(0, self: true) != null;
         OwnModDisabled = !OwnModActive && mod.IsDisabled();
     }
 
@@ -160,7 +160,7 @@ public sealed unsafe class RemoteFairies : IDisposable
         var player = players.FirstOrDefault(c => !checkedOnce.Contains(c.EntityId)) ?? players[nextToRead];
         checkedOnce.Add(player.EntityId);
 
-        var look = mod.Read(player.ObjectIndex);
+        var look = mod.Read(player.ObjectIndex, self: false);
         if (look == null)
         {
             known.Remove(player.EntityId);
@@ -218,7 +218,7 @@ public sealed unsafe class RemoteFairies : IDisposable
             return;
 
         if (objectTable.SearchByEntityId(remote.ChocoboId) is { } chocobo)
-            ((GameObject*)chocobo.Address)->RenderFlags &= ~VisibilityFlags.Model;
+            ChocoboSkin.Reveal((GameObject*)chocobo.Address);
         remote.ChocoboId = 0;
     }
 

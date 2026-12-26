@@ -79,10 +79,15 @@ public sealed class Plugin : IDalamudPlugin
 
         configuration = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
         Loc.Current = configuration.Language;
+        if (configuration.ModOwnerId.Length != 12)
+        {
+            configuration.ModOwnerId = Guid.NewGuid().ToString("N")[..12];
+            pluginInterface.SavePluginConfig(configuration);
+        }
 
         var assets = Path.Combine(pluginInterface.AssemblyLocation.DirectoryName ?? string.Empty, "Assets");
         fairy = new FairyRenderer(configuration, assets, textureProvider, gameGui, objectTable, condition);
-        audio = new AudioPlayer(Path.Combine(assets, "hey_listen.mp3"), log);
+        audio = new AudioPlayer(Path.Combine(assets, "hey_listen.mp3"), () => configuration.Volume, log);
         dailies = new DailyTracker(dataManager, log);
         mailWatcher = new MailWatcher(addonLifecycle, gameGui);
         var facts = new FunFacts(assets, log);
@@ -93,7 +98,7 @@ public sealed class Plugin : IDalamudPlugin
         engine = new AlertEngine(configuration, objectTable, partyList, dataManager, condition, facts, clientState, dailies, mailWatcher, radar, tips, memory);
         hud = new HudLocator(gameGui);
         chocobo = new ChocoboSkin(configuration, buddyList, objectTable, clientState, condition, gameGui, framework, interop, log);
-        combatVoice = new CombatVoice(configuration, objectTable, dataManager, condition, chocobo);
+        combatVoice = new CombatVoice(configuration, objectTable, dataManager, condition, chocobo, radar);
         companionHud = new CompanionHud(assets, textureProvider, gameGui, addonLifecycle, framework, chocobo);
         this.namePlateGui = namePlateGui;
         namePlateGui.OnNamePlateUpdate += OnNamePlates;

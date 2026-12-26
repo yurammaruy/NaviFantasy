@@ -14,7 +14,7 @@ namespace NaviFantasy;
 /// <param name="ColorHex">"#RRGGBB", or blank for the original colour.</param>
 /// <param name="Chocobo">True if she takes the place of the chocobo companion.</param>
 /// <param name="Name">Blank if she was never renamed (or the mod was made by an older version).</param>
-public readonly record struct FairyLook(string ColorHex, bool Chocobo, string Name);
+public readonly record struct FairyLook(string ColorHex, bool Chocobo, string Name, string Owner);
 
 /// <summary>
 /// The "messenger" mod. Penumbra mods only replace game files, so the look is written at the end of a copy of one of the
@@ -29,6 +29,10 @@ public sealed class PenumbraMod
     // The name sits just before the tag, so older versions still find the look at the very end.
     private const string NameMagic = "NVNM";
     private const int NameLength = 64; // magic (4) + up to 60 bytes of UTF-8, padded with zeros
+
+    // And before the name, who made the mod.
+    private const string OwnerMagic = "NVID";
+    private const int OwnerLength = 16; // magic (4) + id (12)
 
     private readonly IDataManager dataManager;
     private readonly Configuration config;
@@ -59,7 +63,7 @@ public sealed class PenumbraMod
     }
 
     /// <summary>The fairy that the character at this index carries, if any.</summary>
-    public FairyLook? Read(ushort objectIndex)
+    public FairyLook? Read(ushort objectIndex, bool self)
     {
         var resources = Resources(objectIndex);
         if (resources == null)
@@ -72,11 +76,24 @@ public sealed class PenumbraMod
 
             if (!cache.TryGetValue(path, out var look))
                 cache[path] = look = ReadTag(path);
-            if (look != null)
+            // Penumbra's default collection also dresses players you are not paired with in YOUR mods: that is not their fairy.
+            if (look != null && (self || !IsMine(path, look.Value)))
                 return look;
         }
 
         return null;
+    }
+
+    private bool IsMine(string path, FairyLook look)
+        => (look.Owner.Length > 0 && look.Owner == config.ModOwnerId)
+           || path.Replace('\\', '/').Contains($"/{ModName}/", StringComparison.OrdinalIgnoreCase); // mods made before the id
+
+    private static string ReadOwner(byte[] material)
+    {
+        var block = MtrlTag.Read(material, OwnerLength + NameLength + TagLength);
+        return block != null && Encoding.ASCII.GetString(block, 0, OwnerMagic.Length) == OwnerMagic
+            ? Encoding.ASCII.GetString(block, OwnerMagic.Length, OwnerLength - OwnerMagic.Length)
+            : string.Empty;
     }
 
     private static FairyLook? ReadTag(string path)
@@ -93,7 +110,7 @@ public sealed class PenumbraMod
                 return null;
 
             var color = tag.Substring(8, 6);
-            return new FairyLook(FairyColor.TryParse(color, out _) ? "#" + color : string.Empty, tag[14] == 'C', ReadName(material));
+            return new FairyLook(FairyColor.TryParse(color, out _) ? "#" + color : string.Empty, tag[14] == 'C', ReadName(material), ReadOwner(material));
         }
         catch (Exception)
         {
@@ -113,11 +130,12 @@ public sealed class PenumbraMod
 
     private byte[] Tag(string color, char mode)
     {
-        var tag = new byte[NameLength + TagLength];
-        Encoding.ASCII.GetBytes(NameMagic).CopyTo(tag, 0);
+        var tag = new byte[OwnerLength + NameLength + TagLength];
+        Encoding.ASCII.GetBytes(OwnerMagic + config.ModOwnerId).CopyTo(tag, 0);
+        Encoding.ASCII.GetBytes(NameMagic).CopyTo(tag, OwnerLength);
         var name = Encoding.UTF8.GetBytes(config.FairyName.Trim());
-        Array.Copy(name, 0, tag, NameMagic.Length, Math.Min(name.Length, NameLength - NameMagic.Length));
-        Encoding.ASCII.GetBytes($"{Magic}{color}{mode}\n").CopyTo(tag, NameLength);
+        Array.Copy(name, 0, tag, OwnerLength + NameMagic.Length, Math.Min(name.Length, NameLength - NameMagic.Length));
+        Encoding.ASCII.GetBytes($"{Magic}{color}{mode}\n").CopyTo(tag, OwnerLength + NameLength);
         return tag;
     }
 
@@ -380,7 +398,7 @@ public sealed class PenumbraMod
             return false;
 
         // A new file name for every look, so nothing keeps showing a cached one.
-        var nameId = tag.Take(NameLength).Aggregate(2166136261u, (hash, b) => (hash ^ b) * 16777619u); // changes with the fairy's name
+        var nameId = tag.Take(OwnerLength + NameLength).Aggregate(2166136261u, (hash, b) => (hash ^ b) * 16777619u); // changes with the fairy's name
         var name = $"navi_{(color == "------" ? "original" : color)}_{mode}_{nameId:X8}.mtrl";
         foreach (var old in Directory.GetFiles(folder, "navi_*.mtrl"))
             File.Delete(old);

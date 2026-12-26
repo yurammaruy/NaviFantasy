@@ -72,7 +72,7 @@ public sealed class RadarCast
     public float Remaining => Total - Current;
 }
 
-public readonly record struct HostileDot(Vector2 Pos, bool Casting, string Name, uint EntityId = 0, uint MaxHp = 0, bool InCombat = false);
+public readonly record struct HostileDot(Vector2 Pos, bool Casting, string Name, uint EntityId = 0, uint MaxHp = 0, bool InCombat = false, bool InFate = false);
 
 /// <summary>
 /// The fairy's "radar": where you and the enemies are, which enemy attacks are coming, and (for the shapes we can work
@@ -85,6 +85,8 @@ public sealed class BossRadar
     private const float RaidwideRange = 25f;   // circles this big cannot be dodged: treated as damage to everyone
     private const float PlayerHitbox = 0.5f;
     private const float BossHpRatio = 15f;       // an enemy with this many times your HP counts as a boss
+    private const float DutyBossHpRatio = 5f;    // in a duty, a lone or dominant enemy needs this much to be a real boss
+    private const float FateSpecialHpRatio = 3f; // a FATE enemy with this many times your HP is a special one
     private const float BossGraceSeconds = 6f;   // the boss fight lasts this long after the boss was last seen in combat
 
     private readonly Configuration config;
@@ -100,6 +102,7 @@ public sealed class BossRadar
     private float scanTimer;
     private float elapsed;
     private float lastBossSeen = -100f;
+    private float lastSpecialSeen = -100f;
     private float lastDetectLog = -100f;
     private bool errorLogged;
     private const string CastLogHeader = "territory,boss,actionId,actionName,actionNameEn,castType,range,width,castSeconds,targetsMe,archetype";
@@ -134,6 +137,9 @@ public sealed class BossRadar
 
     /// <summary>True while you are fighting an enemy that looks like a boss (much more HP than you, in combat).</summary>
     public bool InBossFight { get; private set; }
+
+    /// <summary>Stricter: a real boss or a special FATE enemy, not just a lone ordinary one.</summary>
+    public bool SpecialFight { get; private set; }
     public Vector2 PlayerPos { get; private set; }
     public float PlayerY { get; private set; }
     public float PlayerYaw { get; private set; }
@@ -157,6 +163,7 @@ public sealed class BossRadar
         if (player == null)
         {
             InBossFight = false;
+            SpecialFight = false;
             Boss = null;
             return;
         }
@@ -190,7 +197,7 @@ public sealed class BossRadar
                 if (hostile)
                 {
                     var engaged = (npc.StatusFlags & StatusFlags.InCombat) != 0;
-                    hostiles.Add(new HostileDot(pos, npc.IsCasting, npc.Name.TextValue, npc.EntityId, npc.MaxHp, engaged));
+                    hostiles.Add(new HostileDot(pos, npc.IsCasting, npc.Name.TextValue, npc.EntityId, npc.MaxHp, engaged, IsFateEnemy(npc)));
                 }
 
                 if (!npc.IsCasting || npc.CastActionType != 1)
@@ -278,6 +285,14 @@ public sealed class BossRadar
         }
 
         InBossFight = elapsed - lastBossSeen < BossGraceSeconds;
+
+        var fateHp = Math.Max(1u, player.MaxHp) * FateSpecialHpRatio;
+        var special = byHp || forced
+            || (byDuty && top >= Math.Max(1u, player.MaxHp) * DutyBossHpRatio)
+            || hostiles.Any(h => h.InCombat && h.InFate && h.MaxHp >= fateHp);
+        if (special)
+            lastSpecialSeen = elapsed;
+        SpecialFight = elapsed - lastSpecialSeen < BossGraceSeconds;
         if (!InBossFight)
             Boss = null;
 
@@ -289,6 +304,9 @@ public sealed class BossRadar
     }
 
     // ---------------------------------------------------------------- recording
+
+    private static unsafe bool IsFateEnemy(IBattleNpc npc)
+        => ((FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject*)npc.Address)->FateId != 0;
 
     /// <summary>Starts or stops writing what the radar sees to files (the file is created right away).</summary>
     public void SetRecording(bool on)

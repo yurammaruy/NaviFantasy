@@ -191,7 +191,9 @@ public sealed class AlertEngine
 
         if (me.IsCombatJob)
         {
-            var allowCombatAlerts = !config.CombatAlertsOnlyInBossFights || radar.InBossFight;
+            // "Tips only against bosses": say nothing about a fight with an ordinary enemy.
+            var quiet = config.TipsOnlyAgainstBosses && condition[ConditionFlag.InCombat] && !radar.SpecialFight;
+            var allowCombatAlerts = !quiet && (!config.CombatAlertsOnlyInBossFights || radar.InBossFight);
             if (allowCombatAlerts)
                 AddOwnVitals(player, me, candidates);
 
@@ -207,7 +209,7 @@ public sealed class AlertEngine
                 hpHistory.Clear();
             }
 
-            if (condition[ConditionFlag.InCombat] || condition[ConditionFlag.BoundByDuty])
+            if (!quiet && (condition[ConditionFlag.InCombat] || condition[ConditionFlag.BoundByDuty]))
                 AddBossAlerts(player, me, candidates);
             else
                 casts.Clear();

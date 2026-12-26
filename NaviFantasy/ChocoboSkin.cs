@@ -161,8 +161,16 @@ public sealed unsafe class ChocoboSkin : IDisposable
         // Look it up again: the chocobo may be gone, so an old address must never be reused.
         var companion = objectTable.SearchByEntityId(hiddenId);
         if (companion != null)
-            Native(companion)->RenderFlags &= ~VisibilityFlags.Model;
+            Reveal(Native(companion));
         hiddenId = 0;
+    }
+
+    /// <summary>Shows a hidden model again. Clearing the flag is not always enough, so the game is told to draw it anew.</summary>
+    internal static void Reveal(GameObject* obj)
+    {
+        obj->RenderFlags &= ~VisibilityFlags.Model;
+        obj->DisableDraw();
+        obj->EnableDraw();
     }
 
     private static GameObject* Native(IGameObject obj) => (GameObject*)obj.Address;

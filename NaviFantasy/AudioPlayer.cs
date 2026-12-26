@@ -10,18 +10,18 @@ namespace NaviFantasy;
 /// <summary>Plays the "Hey! Listen!" clip. Uses a managed MP3 decoder so it also works under Wine/Proton.</summary>
 public sealed class AudioPlayer : IDisposable
 {
-    private const float Volume = 0.6f;
-
     private readonly string path;
     private readonly IPluginLog log;
+    private readonly Func<int> volume; // percent
     private readonly object gate = new();
     private WaveOutEvent? output;
     private Mp3FileReaderBase? reader;
     private bool disposed;
 
-    public AudioPlayer(string path, IPluginLog log)
+    public AudioPlayer(string path, Func<int> volume, IPluginLog log)
     {
         this.path = path;
+        this.volume = volume;
         this.log = log;
     }
 
@@ -43,7 +43,7 @@ public sealed class AudioPlayer : IDisposable
                 StopInternal();
 
                 reader = new Mp3FileReaderBase(path, wf => new Mp3FrameDecompressor(wf));
-                output = new WaveOutEvent { Volume = Volume };
+                output = new WaveOutEvent { Volume = volume() / 100f };
                 output.PlaybackStopped += OnPlaybackStopped;
                 output.Init(reader);
                 output.Play();

@@ -50,6 +50,17 @@ public class Configuration : IPluginConfiguration
     /// <summary>Where the user put the generated mod folder.</summary>
     public string PenumbraModPath { get; set; } = string.Empty;
 
+    /// <summary>Random id written into your mod, so it is never taken for another player's.</summary>
+    public string ModOwnerId { get; set; } = string.Empty;
+
+    /// <summary>Volume of her "Hey!", in percent. Never silent: the lowest is 10.</summary>
+    public int Volume { get => volume; set => volume = Math.Clamp(value, MinVolume, 100); }
+    public const int MinVolume = 10;
+    private int volume = 60;
+
+    /// <summary>Fight tips only against bosses and special FATE enemies.</summary>
+    public bool TipsOnlyAgainstBosses { get; set; } = false;
+
     public string DisplayName => string.IsNullOrWhiteSpace(FairyName) ? "Navi" : FairyName.Trim();
 
     // ---------------------------------------------------------------- boss helper (each part can be switched on/off)
