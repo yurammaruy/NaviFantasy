@@ -110,7 +110,8 @@ public sealed unsafe class RemoteFairies : IDisposable
                 continue;
             }
 
-            var chocobo = remote.Look.Chocobo ? Chocobo(playerId) : null;
+            // Hiding someone's chocobo asks for proof: a mod that names its author (and is not yours, see PenumbraMod.Read).
+            var chocobo = remote.Look.Chocobo && remote.Look.Owner.Length > 0 ? Chocobo(playerId) : null;
             if (remote.ChocoboId != 0 && remote.ChocoboId != chocobo?.EntityId)
                 Show(remote);
 
@@ -126,7 +127,7 @@ public sealed unsafe class RemoteFairies : IDisposable
     }
 
     private IGameObject? Chocobo(uint ownerId)
-        => objectTable.FirstOrDefault(o => o is IBattleNpc npc && npc.OwnerId == ownerId && (byte)npc.BattleNpcKind == 3); // 3 = chocobo companion
+        => objectTable.FirstOrDefault(o => ChocoboSkin.IsChocoboOf(o, ownerId));
 
     private void ReadNext(IGameObject me)
     {
@@ -217,8 +218,7 @@ public sealed unsafe class RemoteFairies : IDisposable
         if (remote.ChocoboId == 0)
             return;
 
-        if (objectTable.SearchByEntityId(remote.ChocoboId) is { } chocobo)
-            ChocoboSkin.Reveal((GameObject*)chocobo.Address);
+        actions.Release(remote.ChocoboId);
         remote.ChocoboId = 0;
     }
 

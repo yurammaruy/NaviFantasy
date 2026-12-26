@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Dalamud.Hooking;
 using Dalamud.Game.ClientState.Conditions;
@@ -25,6 +27,8 @@ public sealed unsafe class ChocoboSkin : IDisposable
     private readonly IPluginLog log;
     private readonly Hook<ActionEffectHandler.Delegates.Receive>? actionHook; // tells us when the chocobo acts
     private uint hiddenId; // entity id of the chocobo we hid (0 = none)
+    private readonly Dictionary<uint, int> redraw = new(); // released chocobos: frames left asking the game to draw them
+    private bool healed; // your chocobo was asked to show up once since the plugin started
     private uint attackTargetId; // enemy the chocobo just attacked (0 = none)
     private bool usedSupport;    // the chocobo just used a heal or buff
     private uint usedActionId;   // last action it used (0 = none)
@@ -129,8 +133,22 @@ public sealed unsafe class ChocoboSkin : IDisposable
         var fairyVisible = !clientState.IsPvP && !clientState.IsGPosing && !gameGui.GameUiHidden
             && !condition[ConditionFlag.OccupiedInCutSceneEvent] && !condition[ConditionFlag.WatchingCutscene];
 
-        var companion = config.ChocoboAsNavi && fairyVisible ? buddyList.CompanionBuddy?.GameObject : null;
-        if (companion == null || companion.Address == nint.Zero)
+        Redraw();
+
+        // Only your own chocobo companion: checked by kind and owner, never taken on trust.
+        var own = buddyList.CompanionBuddy?.GameObject;
+        if (own != null && (own.Address == nint.Zero || !IsChocoboOf(own, objectTable.LocalPlayer?.EntityId ?? 0)))
+            own = null;
+
+        // An earlier version could leave it undrawn: ask for it once.
+        if (own != null && !healed)
+        {
+            healed = true;
+            Release(own.EntityId);
+        }
+
+        var companion = config.ChocoboAsNavi && fairyVisible ? own : null;
+        if (companion == null)
         {
             Restore();
             return;
@@ -158,19 +176,43 @@ public sealed unsafe class ChocoboSkin : IDisposable
         if (hiddenId == 0)
             return;
 
-        // Look it up again: the chocobo may be gone, so an old address must never be reused.
-        var companion = objectTable.SearchByEntityId(hiddenId);
-        if (companion != null)
-            Reveal(Native(companion));
+        Release(hiddenId);
         hiddenId = 0;
     }
 
-    /// <summary>Shows a hidden model again. Clearing the flag is not always enough, so the game is told to draw it anew.</summary>
-    internal static void Reveal(GameObject* obj)
+    /// <summary>True only for the chocobo companion that belongs to that player.</summary>
+    public static bool IsChocoboOf(IGameObject obj, uint ownerId)
+        => ownerId != 0 && ownerId != 0xE0000000 && obj is IBattleNpc npc && npc.OwnerId == ownerId && (byte)npc.BattleNpcKind == 3; // 3 = chocobo companion
+
+    /// <summary>Gives back a chocobo this plugin hid.</summary>
+    public void Release(uint entityId)
     {
-        obj->RenderFlags &= ~VisibilityFlags.Model;
-        obj->DisableDraw();
-        obj->EnableDraw();
+        redraw[entityId] = 10;
+        Show(entityId);
+    }
+
+    private void Redraw()
+    {
+        foreach (var (id, frames) in redraw.ToList())
+        {
+            Show(id);
+            if (frames <= 1)
+                redraw.Remove(id);
+            else
+                redraw[id] = frames - 1;
+        }
+    }
+
+    // Looked up again each time: the chocobo may be gone, so an old address must never be reused.
+    // The draw is never switched off here; doing that could leave the chocobo invisible for good.
+    private void Show(uint entityId)
+    {
+        var obj = objectTable.SearchByEntityId(entityId);
+        if (obj == null || (byte)((obj as IBattleNpc)?.BattleNpcKind ?? 0) != 3)
+            return;
+
+        Native(obj)->RenderFlags &= ~VisibilityFlags.Model;
+        Native(obj)->EnableDraw();
     }
 
     private static GameObject* Native(IGameObject obj) => (GameObject*)obj.Address;
