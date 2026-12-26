@@ -367,11 +367,11 @@ public static class Loc
         },
         ["pen_tutorial"] = new[]
         {
-            "PASSO A PASSO\n1. Clique em \"Gerar mod para o Penumbra\" e confirme a pasta que abrir. Se precisar achá-la: Penumbra > Settings > Root Directory.\n2. No Penumbra, ative o mod \"NaviFantasy Aparencia\" no seu personagem.\n3. No chat, digite: /penumbra redraw self\n4. Aqui deve aparecer \"Seu mod: ativo no personagem\".\n5. Mudou o nome, a cor ou o modo chocobo? Clique em \"Aplicar mudança\".\n6. Para ver a fada dos amigos, marque \"Ativar\". Vocês precisam estar pareados.\n\nSOBRE AS PASTAS\nO mod é uma pasta inteira, não um arquivo solto. Ela fica direto dentro da pasta de mods do Penumbra, nunca em uma subpasta.\nEscolheu a pasta errada? Escreva o caminho certo no campo e clique em \"Aplicar mudança\".\n\nMODS NECESSÁRIOS (você e seu amigo)\n- Penumbra\n- Glamourer\n- PlayerSync ou Lightless Sync (o mesmo para os dois)\n- Navi Fantasy",
-            "STEP BY STEP\n1. Click \"Create Penumbra mod\" and confirm the folder that opens. To find it: Penumbra > Settings > Root Directory.\n2. In Penumbra, enable the mod \"NaviFantasy Aparencia\" for your character.\n3. In the chat, type: /penumbra redraw self\n4. Here you should see \"Your mod: active on your character\".\n5. Changed the name, colour or chocobo mode? Click \"Apply change\".\n6. To see your friends' fairies, tick \"Enable\". You must be paired.\n\nABOUT THE FOLDERS\nThe mod is a whole folder, not a single file. It sits directly inside Penumbra's mod folder, never in a subfolder.\nPicked the wrong folder? Type the right path in the box and click \"Apply change\".\n\nREQUIRED MODS (you and your friend)\n- Penumbra\n- Glamourer\n- PlayerSync or Lightless Sync (the same for both)\n- Navi Fantasy",
-            "手順\n1. 「Penumbra用のModを作成」を押し、開いたフォルダーを確定します。場所：Penumbra > Settings > Root Directory。\n2. Penumbraで「NaviFantasy Aparencia」を自分のキャラクターに有効化します。\n3. チャットに /penumbra redraw self と入力します。\n4. 「自分のMod：キャラクターに適用中」と表示されれば成功です。\n5. 名前・色・チョコボモードを変えたら「変更を適用」を押します。\n6. フレンドの妖精を見るには「有効化」にチェックします。ペアリングが必要です。\n\nフォルダーについて\nModは1つのファイルではなくフォルダー全体です。PenumbraのModフォルダーの直下に置きます。サブフォルダーは不可です。\nフォルダーを間違えた場合は、正しい場所を入力して「変更を適用」を押してください。\n\n必要なMod（自分とフレンドの両方）\n- Penumbra\n- Glamourer\n- PlayerSync または Lightless Sync（二人とも同じもの）\n- Navi Fantasy",
-            "SCHRITT FÜR SCHRITT\n1. Klicke auf \"Penumbra-Mod erstellen\" und bestätige den Ordner. Zu finden unter: Penumbra > Settings > Root Directory.\n2. Aktiviere in Penumbra den Mod \"NaviFantasy Aparencia\" für deinen Charakter.\n3. Tippe im Chat: /penumbra redraw self\n4. Hier sollte \"Dein Mod: am Charakter aktiv\" stehen.\n5. Name, Farbe oder Chocobo-Modus geändert? Klicke auf \"Änderung anwenden\".\n6. Um die Feen deiner Freunde zu sehen, aktiviere das Häkchen. Ihr müsst gekoppelt sein.\n\nZU DEN ORDNERN\nDer Mod ist ein ganzer Ordner, keine einzelne Datei. Er liegt direkt im Penumbra-Modordner, nie in einem Unterordner.\nFalscher Ordner? Gib den richtigen Pfad ein und klicke auf \"Änderung anwenden\".\n\nBENÖTIGTE MODS (du und dein Freund)\n- Penumbra\n- Glamourer\n- PlayerSync oder Lightless Sync (bei beiden derselbe)\n- Navi Fantasy",
-            "ÉTAPE PAR ÉTAPE\n1. Cliquez sur \"Créer le mod Penumbra\" et confirmez le dossier. Pour le trouver : Penumbra > Settings > Root Directory.\n2. Dans Penumbra, activez le mod \"NaviFantasy Aparencia\" sur votre personnage.\n3. Dans le chat, tapez : /penumbra redraw self\n4. Vous devez voir ici \"Votre mod : actif sur le personnage\".\n5. Nom, couleur ou mode chocobo changés ? Cliquez sur \"Appliquer le changement\".\n6. Pour voir les fées de vos amis, cochez \"Activer\". Vous devez être jumelés.\n\nÀ PROPOS DES DOSSIERS\nLe mod est un dossier entier, pas un fichier seul. Il se place directement dans le dossier des mods de Penumbra, jamais dans un sous-dossier.\nMauvais dossier ? Saisissez le bon chemin et cliquez sur \"Appliquer le changement\".\n\nMODS REQUIS (vous et votre ami)\n- Penumbra\n- Glamourer\n- PlayerSync ou Lightless Sync (le même pour les deux)\n- Navi Fantasy",
+            "PASSO A PASSO\n1. Clique em \"Gerar mod para o Penumbra\" e confirme a pasta que abrir. Se precisar achá-la: Penumbra > Settings > Root Directory.\n2. No Penumbra, ative o mod \"NaviFantasy Aparencia\" no seu personagem.\n3. No chat, digite: /penumbra redraw self\n4. Aqui deve aparecer \"Seu mod: ativo no personagem\".\n5. Mudou o nome, a cor ou o modo chocobo ou minion? Clique em \"Aplicar mudança\".\n6. Para ver a fada dos amigos, marque \"Ativar\". Vocês precisam estar pareados.\n\nSOBRE AS PASTAS\nO mod é uma pasta inteira, não um arquivo solto. Ela fica direto dentro da pasta de mods do Penumbra, nunca em uma subpasta.\nEscolheu a pasta errada? Escreva o caminho certo no campo e clique em \"Aplicar mudança\".\n\nMODS NECESSÁRIOS (você e seu amigo)\n- Penumbra\n- Glamourer\n- PlayerSync ou Lightless Sync (o mesmo para os dois)\n- Navi Fantasy",
+            "STEP BY STEP\n1. Click \"Create Penumbra mod\" and confirm the folder that opens. To find it: Penumbra > Settings > Root Directory.\n2. In Penumbra, enable the mod \"NaviFantasy Aparencia\" for your character.\n3. In the chat, type: /penumbra redraw self\n4. Here you should see \"Your mod: active on your character\".\n5. Changed the name, colour or chocobo/minion mode? Click \"Apply change\".\n6. To see your friends' fairies, tick \"Enable\". You must be paired.\n\nABOUT THE FOLDERS\nThe mod is a whole folder, not a single file. It sits directly inside Penumbra's mod folder, never in a subfolder.\nPicked the wrong folder? Type the right path in the box and click \"Apply change\".\n\nREQUIRED MODS (you and your friend)\n- Penumbra\n- Glamourer\n- PlayerSync or Lightless Sync (the same for both)\n- Navi Fantasy",
+            "手順\n1. 「Penumbra用のModを作成」を押し、開いたフォルダーを確定します。場所：Penumbra > Settings > Root Directory。\n2. Penumbraで「NaviFantasy Aparencia」を自分のキャラクターに有効化します。\n3. チャットに /penumbra redraw self と入力します。\n4. 「自分のMod：キャラクターに適用中」と表示されれば成功です。\n5. 名前・色・チョコボ／ミニオンモードを変えたら「変更を適用」を押します。\n6. フレンドの妖精を見るには「有効化」にチェックします。ペアリングが必要です。\n\nフォルダーについて\nModは1つのファイルではなくフォルダー全体です。PenumbraのModフォルダーの直下に置きます。サブフォルダーは不可です。\nフォルダーを間違えた場合は、正しい場所を入力して「変更を適用」を押してください。\n\n必要なMod（自分とフレンドの両方）\n- Penumbra\n- Glamourer\n- PlayerSync または Lightless Sync（二人とも同じもの）\n- Navi Fantasy",
+            "SCHRITT FÜR SCHRITT\n1. Klicke auf \"Penumbra-Mod erstellen\" und bestätige den Ordner. Zu finden unter: Penumbra > Settings > Root Directory.\n2. Aktiviere in Penumbra den Mod \"NaviFantasy Aparencia\" für deinen Charakter.\n3. Tippe im Chat: /penumbra redraw self\n4. Hier sollte \"Dein Mod: am Charakter aktiv\" stehen.\n5. Name, Farbe oder Chocobo-/Begleiter-Modus geändert? Klicke auf \"Änderung anwenden\".\n6. Um die Feen deiner Freunde zu sehen, aktiviere das Häkchen. Ihr müsst gekoppelt sein.\n\nZU DEN ORDNERN\nDer Mod ist ein ganzer Ordner, keine einzelne Datei. Er liegt direkt im Penumbra-Modordner, nie in einem Unterordner.\nFalscher Ordner? Gib den richtigen Pfad ein und klicke auf \"Änderung anwenden\".\n\nBENÖTIGTE MODS (du und dein Freund)\n- Penumbra\n- Glamourer\n- PlayerSync oder Lightless Sync (bei beiden derselbe)\n- Navi Fantasy",
+            "ÉTAPE PAR ÉTAPE\n1. Cliquez sur \"Créer le mod Penumbra\" et confirmez le dossier. Pour le trouver : Penumbra > Settings > Root Directory.\n2. Dans Penumbra, activez le mod \"NaviFantasy Aparencia\" sur votre personnage.\n3. Dans le chat, tapez : /penumbra redraw self\n4. Vous devez voir ici \"Votre mod : actif sur le personnage\".\n5. Nom, couleur ou mode chocobo/mascotte changés ? Cliquez sur \"Appliquer le changement\".\n6. Pour voir les fées de vos amis, cochez \"Activer\". Vous devez être jumelés.\n\nÀ PROPOS DES DOSSIERS\nLe mod est un dossier entier, pas un fichier seul. Il se place directement dans le dossier des mods de Penumbra, jamais dans un sous-dossier.\nMauvais dossier ? Saisissez le bon chemin et cliquez sur \"Appliquer le changement\".\n\nMODS REQUIS (vous et votre ami)\n- Penumbra\n- Glamourer\n- PlayerSync ou Lightless Sync (le même pour les deux)\n- Navi Fantasy",
         },
         ["cfg_speech"] = new[]
         {
@@ -413,22 +413,6 @@ public static class Loc
             "Penumbra hat den Mod nicht erkannt. Nutze die Diagnose.",
             "Penumbra n'a pas reconnu le mod. Utilisez le diagnostic.",
         },
-        ["arc_empty"] = new[]
-        {
-            "Ninguém com o mod à vista.",
-            "No one with the mod in sight.",
-            "Modを使っているプレイヤーは見当たりません。",
-            "Niemand mit dem Mod in Sicht.",
-            "Personne avec le mod en vue.",
-        },
-        ["arc_off"] = new[]
-        {
-            "Ative “ver as fadas de outros jogadores” na aba Fada.",
-            "Enable “see other players' fairies” in the Fairy tab.",
-            "妖精タブで他のプレイヤーの妖精の表示を有効にしてください。",
-            "Aktiviere im Feen-Tab die Feen anderer Spieler.",
-            "Activez les fées des autres joueurs dans l'onglet Fée.",
-        },
         ["cfg_volume"] = new[]
         {
             "Volume da fada",
@@ -445,93 +429,21 @@ public static class Loc
             "Kampftipps nur gegen Bosse und besondere FATE-Gegner",
             "Conseils de combat seulement contre les boss et ennemis spéciaux d'ALÉA",
         },
-        ["call_receive"] = new[]
+        ["cfg_minion"] = new[]
         {
-            "Receber mensagens de amigos pela fada",
-            "Receive friends' messages through the fairy",
-            "妖精を通じてフレンドのメッセージを受け取る",
-            "Nachrichten von Freunden über die Fee empfangen",
-            "Recevoir les messages d'amis par la fée",
+            "Modo minion: a Navi no lugar do Road Sparrow",
+            "Minion mode: Navi in place of the Road Sparrow",
+            "ミニオンモード：Road Sparrowの代わりにナビィ",
+            "Begleiter-Modus: Navi statt des Road Sparrow",
+            "Mode mascotte : Navi à la place du Road Sparrow",
         },
-        ["call_note"] = new[]
+        ["cfg_minion_note"] = new[]
         {
-            "A mensagem vai por um /tell do jogo. Se o amigo não puder recebê-la pela fada, ele a verá como um tell comum.",
-            "The message travels as an in-game /tell. If your friend cannot get it through the fairy, they see an ordinary tell.",
-            "メッセージはゲーム内の/tellで送られます。相手の妖精が受け取れない場合は、通常のtellとして表示されます。",
-            "Die Nachricht wird als /tell im Spiel verschickt. Kann dein Freund sie nicht über die Fee empfangen, sieht er einen normalen Tell.",
-            "Le message passe par un /tell du jeu. Si votre ami ne peut pas le recevoir par la fée, il le voit comme un tell ordinaire.",
-        },
-        ["call_none"] = new[]
-        {
-            "Nenhum amigo ainda. Um amigo entra nesta lista quando a fada dele aparece perto de você (opção “ver as fadas de outros jogadores” ativa).",
-            "No friends yet. A friend joins this list once their fairy shows up near you (with “see other players' fairies” enabled).",
-            "まだ誰もいません。フレンドの妖精が近くに表示されると、この一覧に追加されます（他のプレイヤーの妖精の表示を有効にしてください）。",
-            "Noch keine Freunde. Ein Freund erscheint hier, sobald seine Fee in deiner Nähe zu sehen ist (Feen anderer Spieler aktiviert).",
-            "Aucun ami pour l'instant. Un ami rejoint cette liste quand sa fée apparaît près de vous (avec les fées des autres joueurs activées).",
-        },
-        ["call_friend"] = new[]
-        {
-            "Amigo",
-            "Friend",
-            "フレンド",
-            "Freund",
-            "Ami",
-        },
-        ["call_message"] = new[]
-        {
-            "Mensagem",
-            "Message",
-            "メッセージ",
-            "Nachricht",
-            "Message",
-        },
-        ["call_send"] = new[]
-        {
-            "Enviar",
-            "Send",
-            "送信",
-            "Senden",
-            "Envoyer",
-        },
-        ["call_remove"] = new[]
-        {
-            "Remover da lista",
-            "Remove from list",
-            "一覧から削除",
-            "Aus Liste entfernen",
-            "Retirer de la liste",
-        },
-        ["call_sending"] = new[]
-        {
-            "Enviando… se não confirmar, veja o aviso do jogo no chat (amigo offline, por exemplo).",
-            "Sending… if it is not confirmed, check the game's notice in chat (friend offline, for instance).",
-            "送信中…確認されない場合は、チャットのゲームからの通知を確認してください（相手がオフラインなど）。",
-            "Wird gesendet… ohne Bestätigung bitte den Hinweis des Spiels im Chat prüfen (z. B. Freund offline).",
-            "Envoi… sans confirmation, voyez l'avis du jeu dans le chat (ami hors ligne, par exemple).",
-        },
-        ["call_sent"] = new[]
-        {
-            "Mensagem enviada.",
-            "Message sent.",
-            "送信しました。",
-            "Nachricht gesendet.",
-            "Message envoyé.",
-        },
-        ["call_heard"] = new[]
-        {
-            "{0} mandou dizer que: {1}",
-            "{0} says: {1}",
-            "{0}さんから伝言：{1}",
-            "{0} lässt ausrichten: {1}",
-            "{0} vous fait dire : {1}",
-        },
-        ["call_out"] = new[]
-        {
-            "Para {0}: {1}",
-            "To {0}: {1}",
-            "{0}へ：{1}",
-            "An {0}: {1}",
-            "À {0} : {1}",
+            "Invoque o minion Road Sparrow. Se o chocobo já for a fada, o minion apenas some. Só quem tem o Navi Fantasy vê a fada.",
+            "Summon the Road Sparrow minion. If the chocobo is already the fairy, the minion just disappears. Only players with Navi Fantasy see the fairy.",
+            "ミニオンのRoad Sparrowを呼んでください。チョコボがすでに妖精の場合、ミニオンは消えるだけです。妖精が見えるのはNavi Fantasyを使っている人だけです。",
+            "Rufe den Begleiter Road Sparrow. Ist der Chocobo schon die Fee, verschwindet der Begleiter einfach. Nur Spieler mit Navi Fantasy sehen die Fee.",
+            "Invoquez la mascotte Road Sparrow. Si le chocobo est déjà la fée, la mascotte disparaît simplement. Seuls les joueurs avec Navi Fantasy voient la fée.",
         },
         ["cfg_size"] = new[] { "Tamanho", "Size", "サイズ", "Größe", "Taille" },
         ["cfg_hp"] = new[]

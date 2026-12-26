@@ -50,7 +50,7 @@ Navi Fantasyは、光る妖精をそばに呼ぶDalamudプラグインです。�
 
 <p align="center"><img src="../images/titles/ja_share.png" alt="妖精をシェア" width="640"></p>
 
-**任意機能。**フレンドとお互いの妖精（色、モード、動き）が見えます。セリフと音はあなただけのもの。他の人の妖精は距離に応じて小さく表示され、**Arcadia**タブで近くの人と妖精の名前を確認できます。
+**任意機能。**フレンドとお互いの妖精（色、モード、動き）が見えます。セリフと音はあなただけのもの。他の人の妖精は距離に応じて小さく表示され。
 
 **必要なもの：**Penumbra · Glamourer · PlayerSync または Lightless Sync（二人とも同じもの）· Navi Fantasy
 

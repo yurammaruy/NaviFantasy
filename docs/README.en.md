@@ -51,7 +51,7 @@ Turn it on in **General** and your battle chocobo gives way to the fairy. She **
 
 <p align="center"><img src="../images/titles/en_share.png" alt="Shared fairies" width="640"></p>
 
-**Optional.** Your friends can see your fairy, and you theirs: colour, mode and movements. Messages and sounds stay yours. Other fairies shrink with distance, and the **Arcadia** tab lists who is nearby with each fairy's name.
+**Optional.** Your friends can see your fairy, and you theirs: colour, mode and movements. Messages and sounds stay yours. Other fairies shrink with distance.
 
 **Requires:** Penumbra · Glamourer · PlayerSync or Lightless Sync (the same for both) · Navi Fantasy
 

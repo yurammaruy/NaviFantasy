@@ -9,7 +9,11 @@ public class Configuration : IPluginConfiguration
     public int Version { get; set; } = 4;
 
     /// <summary>Fairy size multiplier. 0.30 is the default size.</summary>
-    public float Scale { get; set; } = 0.30f;
+    public float Scale { get => scale; set => scale = Math.Clamp(value, ConfigWindow.MinScale, ConfigWindow.MaxScale); }
+    private float scale = 0.30f;
+
+    /// <summary>The fairy takes the place of your Road Sparrow minion.</summary>
+    public bool MinionAsNavi { get; set; } = false;
 
     /// <summary>Language of everything the plugin says and shows.</summary>
     public NaviLanguage Language { get; set; } = NaviLanguage.Portuguese;
@@ -43,10 +47,6 @@ public class Configuration : IPluginConfiguration
 
     /// <summary>The fairy's colour, "#RRGGBB". Blank = the original one.</summary>
     public string ColorHex { get; set; } = string.Empty;
-
-    /// <summary>Call Fairy: friends seen carrying the mod, and whether their messages are spoken.</summary>
-    public System.Collections.Generic.List<FairyContact> Contacts { get; set; } = new();
-    public bool ReceiveCalls { get; set; } = true;
 
     /// <summary>Draw the fairies of paired players who use the Penumbra mod.</summary>
     public bool ShowOtherFairies { get; set; } = false;

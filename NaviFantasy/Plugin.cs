@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.Addon.Lifecycle;
@@ -39,10 +40,9 @@ public sealed class Plugin : IDalamudPlugin
     private readonly CombatVoice combatVoice;
     private readonly CompanionHud companionHud;
     private readonly RemoteFairies remoteFairies;
-    private readonly CallFairy callFairy;
-    private float callTime; // the message from a friend still on screen
     private readonly INamePlateGui namePlateGui;
     private (uint Id, string Name) shownNamePlate = (0, string.Empty);
+    private string shownPlates = string.Empty; // minion name plates, to redraw them when they change
     private readonly DailyTracker dailies;
     private readonly MailWatcher mailWatcher;
 
@@ -100,6 +100,8 @@ public sealed class Plugin : IDalamudPlugin
         engine = new AlertEngine(configuration, objectTable, partyList, dataManager, condition, facts, clientState, dailies, mailWatcher, radar, tips, memory);
         hud = new HudLocator(gameGui);
         chocobo = new ChocoboSkin(configuration, buddyList, objectTable, clientState, condition, gameGui, framework, interop, log);
+        chocobo.SparrowId = dataManager.GetExcelSheet<Lumina.Excel.Sheets.Companion>(Dalamud.Game.ClientLanguage.English)
+            .FirstOrDefault(r => r.Singular.ExtractText().Equals("road sparrow", StringComparison.OrdinalIgnoreCase)).RowId;
         combatVoice = new CombatVoice(configuration, objectTable, dataManager, condition, chocobo, radar);
         companionHud = new CompanionHud(assets, textureProvider, gameGui, addonLifecycle, framework, chocobo);
         this.namePlateGui = namePlateGui;
@@ -113,9 +115,6 @@ public sealed class Plugin : IDalamudPlugin
         var penumbraMod = new PenumbraMod(pluginInterface, dataManager, configuration);
         remoteFairies = new RemoteFairies(configuration, objectTable, clientState, condition, gameGui, framework, chocobo, penumbraMod,
             owner => new FairyRenderer(configuration, assets, textureProvider, gameGui, objectTable, condition) { Owner = owner });
-        callFairy = new CallFairy(configuration, chatGui, () => pluginInterface.SavePluginConfig(configuration));
-        remoteFairies.FriendSeen = callFairy.Remember;
-        configWindow.Calls = callFairy;
         configWindow.Penumbra = penumbraMod;
         configWindow.Others = remoteFairies;
         configWindow.OnFramework = action => framework.RunOnFrameworkThread(action);
@@ -141,16 +140,32 @@ public sealed class Plugin : IDalamudPlugin
 
     private void Say(string text) => chatGui.Print($"[{configuration.DisplayName}] {text}");
 
-    /// <summary>The chocobo's name over its head becomes hers.</summary>
+    /// <summary>Object index of each hidden minion, and what its name plate should say.</summary>
+    private Dictionary<int, string> MinionPlates()
+    {
+        var plates = remoteFairies.MinionPlates.ToDictionary(p => p.Index, p => p.Name);
+        var (index, replaced) = chocobo.HiddenMinion;
+        if (index >= 0)
+            plates[index] = replaced ? configuration.DisplayName : string.Empty;
+        return plates;
+    }
+
+    /// <summary>The chocobo's (or minion's) name over its head becomes hers.</summary>
     private void OnNamePlates(INamePlateUpdateContext context, IReadOnlyList<INamePlateUpdateHandler> handlers)
     {
-        if (chocobo.HiddenId == 0)
+        var minions = shownPlates.Length > 0 ? MinionPlates() : null;
+        if (chocobo.HiddenId == 0 && minions == null)
             return;
 
         foreach (var handler in handlers)
         {
-            if (handler.GameObject?.EntityId == chocobo.HiddenId)
+            if (handler.GameObject is not { } obj)
+                continue;
+
+            if (chocobo.HiddenId != 0 && obj.EntityId == chocobo.HiddenId)
                 handler.Name = configuration.DisplayName;
+            else if (minions != null && minions.TryGetValue(obj.ObjectIndex, out var name))
+                handler.Name = name;
         }
     }
 
@@ -204,19 +219,20 @@ public sealed class Plugin : IDalamudPlugin
                 Raise(alert);
         }
 
-        SpeakCalls(dt);
-
         var namePlate = (chocobo.HiddenId, configuration.DisplayName);
-        if (namePlate != shownNamePlate)
+        var plates = string.Join('|', MinionPlates().Select(p => $"{p.Key}:{p.Value}"));
+        if (namePlate != shownNamePlate || plates != shownPlates)
         {
             shownNamePlate = namePlate;
+            shownPlates = plates;
             namePlateGui.RequestRedraw();
         }
 
         companionHud.Draw(configuration.DisplayName);
 
         UpdatePerch(dt);
-        fairy.CompanionAnchor = chocobo.Position;
+        fairy.CompanionAnchor = chocobo.Position ?? chocobo.MinionPosition;
+        fairy.AtMinion = chocobo.Position == null && chocobo.MinionPosition != null;
         fairy.CompanionCasting = chocobo.IsCasting;
         if (chocobo.TakeSupport())
             fairy.Circle();
@@ -224,25 +240,6 @@ public sealed class Plugin : IDalamudPlugin
             fairy.Lunge(enemy);
         fairy.Draw(dt);
         remoteFairies.Draw(dt);
-    }
-
-    /// <summary>A friend's message: the sound, then her saying it. It waits while she cannot be seen.</summary>
-    private void SpeakCalls(float dt)
-    {
-        callTime -= dt;
-        if (callTime > 0f || objectTable.LocalPlayer == null || gameGui.GameUiHidden || condition[ConditionFlag.BetweenAreas]
-            || condition[ConditionFlag.OccupiedInCutSceneEvent] || condition[ConditionFlag.WatchingCutscene])
-            return;
-
-        if (callFairy.Next() is not { } line)
-            return;
-
-        callTime = Math.Max(configuration.SpeechSeconds, 6);
-        audio.Play();
-        perch = HudPerch.None;
-        fairy.SetPerch(null);
-        fairy.Speak(line, callTime);
-        Say(line); // kept in the chat, in case it is missed
     }
 
     /// <summary>"Hey!" sound + bubble, then the actual message.</summary>
@@ -521,7 +518,6 @@ public sealed class Plugin : IDalamudPlugin
         commandManager.RemoveHandler(FactCommandName);
         windowSystem.RemoveAllWindows();
         namePlateGui.OnNamePlateUpdate -= OnNamePlates;
-        callFairy.Dispose();
         remoteFairies.Dispose();
         companionHud.Dispose();
         chocobo.Dispose();

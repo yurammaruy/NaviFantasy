@@ -24,6 +24,7 @@ public sealed unsafe class RemoteFairies : IDisposable
         public FairyLook Look;
         public string Player = string.Empty; // "First L."
         public uint ChocoboId; // the chocobo we hid for this player (0 = none)
+        public int MinionIndex = -1; // the minion we hid for this player (-1 = none)
     }
 
     private readonly Configuration config;
@@ -58,21 +59,25 @@ public sealed unsafe class RemoteFairies : IDisposable
         actions.ActionSeen += OnAction;
     }
 
-    /// <summary>Called for every friend seen carrying the mod: name, home world, fairy name.</summary>
-    public Action<string, string, string>? FriendSeen { get; set; }
-
     /// <summary>How many other players' fairies are on screen.</summary>
     public int Count => remotes.Count;
-
-    /// <summary>The players in sight who use the mod, with their fairies' names.</summary>
-    public IEnumerable<(string Player, string Fairy)> List => remotes.Values
-        .Select(r => (r.Player, r.Look.Name.Length > 0 ? r.Look.Name : "Navi"))
-        .OrderBy(entry => entry.Item1);
 
     private static string Short(string name)
     {
         var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         return parts.Length > 1 ? $"{parts[0]} {parts[^1][0]}." : name;
+    }
+
+    /// <summary>For the Diagnose button: why the selected player's fairy is or is not shown. Framework thread only.</summary>
+    public string DiagnoseTarget()
+    {
+        var me = objectTable.LocalPlayer;
+        if (me?.TargetObject is not IPlayerCharacter player)
+            return "10 Target: select the other player (not the chocobo) and diagnose again";
+
+        return $"10 Target: {Short(player.Name.TextValue)}, distance: {Vector3.Distance(player.Position, me.Position):0}, "
+               + $"friend: {player.StatusFlags.HasFlag(StatusFlags.Friend)}, see others on: {config.ShowOtherFairies}, "
+               + $"fairy shown: {remotes.ContainsKey(player.EntityId)}\n11 Target's mod: {mod.Explain(player.ObjectIndex)}";
     }
 
     /// <summary>True while your own character is carrying the mod.</summary>
@@ -132,9 +137,34 @@ public sealed unsafe class RemoteFairies : IDisposable
                 remote.ChocoboId = chocobo.EntityId;
             }
 
-            remote.Fairy.CompanionAnchor = chocobo?.Position;
+            var minion = remote.Look.Minion && remote.Look.Owner.Length > 0 ? actions.SparrowOf(player) : null;
+            if (remote.MinionIndex >= 0 && remote.MinionIndex != (minion?.ObjectIndex ?? -1))
+                ShowMinion(remote);
+
+            if (minion != null)
+            {
+                actions.HideMinion(minion);
+                remote.MinionIndex = minion.ObjectIndex;
+            }
+
+            remote.Fairy.CompanionAnchor = chocobo?.Position ?? minion?.Position;
+            remote.Fairy.AtMinion = chocobo == null && minion != null;
             remote.Fairy.CompanionCasting = chocobo is IBattleChara { IsCasting: true };
         }
+    }
+
+    /// <summary>Name plates of hidden minions: her name where she stands in for it, blank where she is elsewhere.</summary>
+    public IEnumerable<(int Index, string Name)> MinionPlates => remotes.Values
+        .Where(r => r.MinionIndex >= 0)
+        .Select(r => (r.MinionIndex, !r.Fairy.AtMinion ? string.Empty : r.Look.Name.Length > 0 ? r.Look.Name : "Navi"));
+
+    private void ShowMinion(Remote remote)
+    {
+        if (remote.MinionIndex < 0)
+            return;
+
+        actions.ReleaseMinion(remote.MinionIndex);
+        remote.MinionIndex = -1;
     }
 
     private IGameObject? Chocobo(uint ownerId)
@@ -180,12 +210,10 @@ public sealed unsafe class RemoteFairies : IDisposable
             return;
         }
 
-        if (player.StatusFlags.HasFlag(StatusFlags.Friend))
-            FriendSeen?.Invoke(player.Name.TextValue, player.HomeWorld.Value.Name.ExtractText(), look.Value.Name.Length > 0 ? look.Value.Name : "Navi");
-
         var name = Short(player.Name.TextValue);
         known[player.EntityId] = (look.Value, name);
         Add(player.EntityId, look.Value, name);
+
     }
 
     private void Add(uint id, FairyLook look, string player)
@@ -238,8 +266,11 @@ public sealed unsafe class RemoteFairies : IDisposable
 
     private void Remove(uint playerId)
     {
-        if (remotes.Remove(playerId, out var remote))
-            Show(remote);
+        if (!remotes.Remove(playerId, out var remote))
+            return;
+
+        Show(remote);
+        ShowMinion(remote);
     }
 
     private void Clear()

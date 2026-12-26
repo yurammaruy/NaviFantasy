@@ -10,11 +10,11 @@ using Dalamud.Plugin.Services;
 
 namespace NaviFantasy;
 
-/// <summary>What a player's fairy looks like, and her name for the Arcadia list. No messages, no sounds.</summary>
+/// <summary>What a player's fairy looks like, and her name. No messages, no sounds.</summary>
 /// <param name="ColorHex">"#RRGGBB", or blank for the original colour.</param>
 /// <param name="Chocobo">True if she takes the place of the chocobo companion.</param>
 /// <param name="Name">Blank if she was never renamed (or the mod was made by an older version).</param>
-public readonly record struct FairyLook(string ColorHex, bool Chocobo, string Name, string Owner);
+public readonly record struct FairyLook(string ColorHex, bool Chocobo, string Name, string Owner, bool Minion);
 
 /// <summary>
 /// The "messenger" mod. Penumbra mods only replace game files, so the look is written at the end of a copy of one of the
@@ -37,7 +37,7 @@ public sealed class PenumbraMod
     private readonly IDataManager dataManager;
     private readonly Configuration config;
     private readonly IDalamudPluginInterface pluginInterface;
-    private readonly Dictionary<string, FairyLook?> cache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (FairyLook? Look, DateTime Read)> cache = new(StringComparer.OrdinalIgnoreCase);
 
     public PenumbraMod(IDalamudPluginInterface pluginInterface, IDataManager dataManager, Configuration config)
     {
@@ -74,14 +74,47 @@ public sealed class PenumbraMod
             if (!path.EndsWith(".mtrl", StringComparison.OrdinalIgnoreCase) || !Path.IsPathRooted(path))
                 continue;
 
-            if (!cache.TryGetValue(path, out var look))
-                cache[path] = look = ReadTag(path);
+            // "Nothing there" is only believed for a while: a sync plugin may still be writing the file.
+            if (!cache.TryGetValue(path, out var entry) || (entry.Look == null && DateTime.UtcNow - entry.Read > TimeSpan.FromSeconds(10)))
+                cache[path] = entry = (ReadTag(path), DateTime.UtcNow);
+            var look = entry.Look;
             // Penumbra's default collection also dresses players you are not paired with in YOUR mods: that is not their fairy.
             if (look != null && (self || !IsMine(path, look.Value)))
                 return look;
         }
 
         return null;
+    }
+
+    /// <summary>What Penumbra says another character has loaded, and what was made of it. Framework thread only.</summary>
+    public string Explain(ushort objectIndex)
+    {
+        var resources = Resources(objectIndex);
+        if (resources == null)
+            return "Penumbra: no answer for this player";
+
+        var modded = resources.Keys.Where(Path.IsPathRooted).ToList();
+        var materials = modded.Where(p => p.EndsWith(".mtrl", StringComparison.OrdinalIgnoreCase)).ToList();
+        var report = new StringBuilder();
+        report.AppendLine($"files: {resources.Count}, from mods: {modded.Count}, materials from mods: {materials.Count}");
+
+        var found = 0;
+        foreach (var path in materials)
+        {
+            var look = ReadTag(path);
+            if (look == null)
+                continue;
+
+            found++;
+            var verdict = IsMine(path, look.Value) ? "IGNORED: it is your own mod" : "accepted";
+            var name = look.Value.Name.Length > 0 ? look.Value.Name : "(blank)";
+            var owner = look.Value.Owner.Length > 0 ? "yes" : "no";
+            report.AppendLine($"{Path.GetFileName(path)}: {verdict}, chocobo mode: {look.Value.Chocobo}, minion mode: {look.Value.Minion}, name: {name}, id: {owner}");
+        }
+
+        if (found == 0)
+            report.AppendLine("no fairy mod among this player's files");
+        return report.ToString();
     }
 
     private bool IsMine(string path, FairyLook look)
@@ -110,7 +143,7 @@ public sealed class PenumbraMod
                 return null;
 
             var color = tag.Substring(8, 6);
-            return new FairyLook(FairyColor.TryParse(color, out _) ? "#" + color : string.Empty, tag[14] == 'C', ReadName(material), ReadOwner(material));
+            return new FairyLook(FairyColor.TryParse(color, out _) ? "#" + color : string.Empty, tag[14] is 'C' or 'B', ReadName(material), ReadOwner(material), tag[14] is 'M' or 'B');
         }
         catch (Exception)
         {
@@ -261,7 +294,7 @@ public sealed class PenumbraMod
             if (file == null)
                 return;
 
-            var wanted = Tag(Color(), config.ChocoboAsNavi ? 'C' : 'P');
+            var wanted = Tag(Color(), Mode());
             var current = MtrlTag.Read(File.ReadAllBytes(file), wanted.Length);
             if (current == null || !current.SequenceEqual(wanted))
                 Apply();
@@ -271,6 +304,10 @@ public sealed class PenumbraMod
             // The button in the Fairy tab reports what is wrong.
         }
     }
+
+    /// <summary>C = chocobo companion, M = minion, B = both, P = neither.</summary>
+    private char Mode()
+        => config.ChocoboAsNavi ? (config.MinionAsNavi ? 'B' : 'C') : (config.MinionAsNavi ? 'M' : 'P');
 
     private string Color()
         => FairyColor.TryParse(config.ColorHex, out _) ? config.ColorHex.Trim().TrimStart('#') : "------";
@@ -421,7 +458,7 @@ public sealed class PenumbraMod
             return false;
 
         var color = Color();
-        var mode = config.ChocoboAsNavi ? 'C' : 'P';
+        var mode = Mode();
         var tag = Tag(color, mode);
         var tagged = MtrlTag.Embed(original, tag);
         if (tagged == null)

@@ -51,7 +51,7 @@ Unter **Allgemein** aktivieren, und dein Kampfchocobo macht der Fee Platz. Sie *
 
 <p align="center"><img src="../images/titles/de_share.png" alt="Geteilte Feen" width="640"></p>
 
-**Optional.** Freunde sehen deine Fee und du ihre: Farbe, Modus und Bewegungen. Nachrichten und Töne bleiben bei dir. Fremde Feen werden mit der Entfernung kleiner, und der Tab **Arcadia** zeigt, wer in der Nähe ist und wie die Fee heißt.
+**Optional.** Freunde sehen deine Fee und du ihre: Farbe, Modus und Bewegungen. Nachrichten und Töne bleiben bei dir. Fremde Feen werden mit der Entfernung kleiner.
 
 **Benötigt:** Penumbra · Glamourer · PlayerSync oder Lightless Sync (bei beiden derselbe) · Navi Fantasy
 

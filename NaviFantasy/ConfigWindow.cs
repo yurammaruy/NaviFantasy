@@ -10,7 +10,7 @@ namespace NaviFantasy;
 public sealed class ConfigWindow : Window
 {
     public const float MinScale = 0.1f;
-    public const float MaxScale = 3.0f;
+    public const float MaxScale = 0.3f; // any bigger and she covers too much of the screen
 
     private readonly Configuration config;
     private readonly Action save;
@@ -50,105 +50,7 @@ public sealed class ConfigWindow : Window
             ImGui.EndTabItem();
         }
 
-        if (ImGui.BeginTabItem("Call Fairy###tabcall"))
-        {
-            DrawCall();
-            ImGui.EndTabItem();
-        }
-
-        if (ImGui.BeginTabItem("Arcadia###tabarcadia"))
-        {
-            DrawArcadia();
-            ImGui.EndTabItem();
-        }
-
         ImGui.EndTabBar();
-    }
-
-    // ------------------------------------------------------------------ Call Fairy
-
-    private string callContact = string.Empty; // "Name@World" of the chosen friend
-    private string callText = string.Empty;
-
-    private void DrawCall()
-    {
-        if (Calls == null)
-            return;
-
-        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + 420f);
-        Toggle("call_receive", config.ReceiveCalls, v => config.ReceiveCalls = v, "callreceive");
-        ImGui.TextDisabled(Loc.Get("call_note"));
-        ImGui.Separator();
-
-        if (config.Contacts.Count == 0)
-        {
-            ImGui.TextDisabled(Loc.Get("call_none"));
-            ImGui.PopTextWrapPos();
-            return;
-        }
-
-        static string Id(FairyContact c) => $"{c.Name}@{c.World}";
-        static string Label(FairyContact c) => $"{c.Name} @ {c.World} ({c.Fairy})";
-
-        var chosen = config.Contacts.Find(c => Id(c) == callContact);
-        ImGui.SetNextItemWidth(320f);
-        if (ImGui.BeginCombo($"{Loc.Get("call_friend")}##callfriend", chosen == null ? "-" : Label(chosen)))
-        {
-            foreach (var contact in config.Contacts)
-            {
-                if (ImGui.Selectable(Label(contact), contact == chosen))
-                    callContact = Id(contact);
-            }
-
-            ImGui.EndCombo();
-        }
-
-        ImGui.SetNextItemWidth(320f);
-        ImGui.InputText($"{Loc.Get("call_message")}##calltext", ref callText, 400);
-        var length = callText.Trim().Length;
-        ImGui.TextDisabled($"{length}/{CallFairy.MaxLength}");
-
-        ImGui.BeginDisabled(chosen == null || length == 0 || length > CallFairy.MaxLength || !Calls.CanSend);
-        if (ImGui.Button($"{Loc.Get("call_send")}##callsend") && chosen != null)
-        {
-            var (to, text) = (chosen, callText);
-            OnFramework(() => Calls.Send(to, text));
-            callText = string.Empty;
-        }
-
-        ImGui.EndDisabled();
-
-        if (chosen != null)
-        {
-            ImGui.SameLine();
-            if (ImGui.SmallButton($"{Loc.Get("call_remove")}##callremove"))
-                Calls.Forget(chosen);
-        }
-
-        if (Calls.Status.Length > 0)
-            ImGui.TextDisabled(Loc.Get(Calls.Status));
-        ImGui.PopTextWrapPos();
-    }
-
-    // ------------------------------------------------------------------ Arcadia
-
-    private void DrawArcadia()
-    {
-        if (Others == null)
-            return;
-
-        if (!config.ShowOtherFairies || Others.Count == 0)
-        {
-            ImGui.TextDisabled(Loc.Get(config.ShowOtherFairies ? "arc_empty" : "arc_off"));
-            return;
-        }
-
-        foreach (var (player, fairy) in Others.List)
-        {
-            ImGui.TextUnformatted(player);
-            ImGui.SameLine(200f);
-            ImGui.TextUnformatted(fairy);
-        }
     }
 
     private void Toggle(string labelKey, bool current, Action<bool> set, string id)
@@ -224,6 +126,15 @@ public sealed class ConfigWindow : Window
         }, "chocobo");
         ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + 420f);
         ImGui.TextDisabled(Loc.Get("cfg_chocobo_note"));
+        ImGui.PopTextWrapPos();
+
+        Toggle("cfg_minion", config.MinionAsNavi, v =>
+        {
+            config.MinionAsNavi = v;
+            UpdateMod();
+        }, "minion");
+        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + 420f);
+        ImGui.TextDisabled(Loc.Get("cfg_minion_note"));
         ImGui.PopTextWrapPos();
 
         ImGui.Separator();
@@ -329,7 +240,6 @@ public sealed class ConfigWindow : Window
     /// <summary>Set by the plugin: the Penumbra mod and the other players' fairies.</summary>
     public PenumbraMod? Penumbra { get; set; }
     public RemoteFairies? Others { get; set; }
-    public CallFairy? Calls { get; set; }
     public Action<Action> OnFramework { get; set; } = action => action();
 
     private (string Key, string Arg) penumbraStatus = (string.Empty, string.Empty);
@@ -393,7 +303,7 @@ public sealed class ConfigWindow : Window
             showTutorial = !showTutorial;
         ImGui.SameLine();
         if (ImGui.SmallButton($"{Loc.Get("pen_diagnose")}##pendiagnose"))
-            OnFramework(() => diagnosis = Penumbra.Diagnose());
+            OnFramework(() => diagnosis = Penumbra.Diagnose() + Others.DiagnoseTarget());
         if (diagnosis.Length > 0)
         {
             if (ImGui.SmallButton($"{Loc.Get("pen_copy")}##pencopy"))

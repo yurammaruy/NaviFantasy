@@ -50,7 +50,7 @@ Ative em **Geral** e seu chocobo de batalha dá lugar à fada. Ela **voa em cír
 
 <p align="center"><img src="images/titles/pt_share.png" alt="Fadas compartilhadas" width="640"></p>
 
-**Opcional.** Seus amigos podem ver a sua fada, e você a deles: cor, modo e movimentos. Falas e sons continuam só seus. A fada dos outros fica menor com a distância, e a aba **Arcadia** lista quem está por perto e o nome de cada fada.
+**Opcional.** Seus amigos podem ver a sua fada, e você a deles: cor, modo e movimentos. Falas e sons continuam só seus. A fada dos outros fica menor com a distância.
 
 **Precisa de:** Penumbra · Glamourer · PlayerSync ou Lightless Sync (o mesmo para os dois) · Navi Fantasy
 

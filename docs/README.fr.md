@@ -51,7 +51,7 @@ Activez l'option dans **Général** : votre chocobo de combat cède la place à 
 
 <p align="center"><img src="../images/titles/fr_share.png" alt="Fées partagées" width="640"></p>
 
-**En option.** Vos amis voient votre fée, et vous la leur : couleur, mode et mouvements. Messages et sons restent les vôtres. Les fées des autres rapetissent avec la distance, et l'onglet **Arcadia** liste les joueurs proches avec le nom de chaque fée.
+**En option.** Vos amis voient votre fée, et vous la leur : couleur, mode et mouvements. Messages et sons restent les vôtres. Les fées des autres rapetissent avec la distance.
 
 **Nécessite :** Penumbra · Glamourer · PlayerSync ou Lightless Sync (le même pour les deux) · Navi Fantasy
 

@@ -28,6 +28,8 @@ public sealed unsafe class ChocoboSkin : IDisposable
     private readonly Hook<ActionEffectHandler.Delegates.Receive>? actionHook; // tells us when the chocobo acts
     private uint hiddenId; // entity id of the chocobo we hid (0 = none)
     private readonly Dictionary<uint, int> redraw = new(); // released chocobos: frames left asking the game to draw them
+    private readonly Dictionary<int, int> minionRedraw = new(); // released minion slots: frames left
+    private int hiddenMinion = -1; // object index of your hidden minion (minions have no entity id of their own)
     private bool healed; // your chocobo was asked to show up once since the plugin started
     private uint attackTargetId; // enemy the chocobo just attacked (0 = none)
     private bool usedSupport;    // the chocobo just used a heal or buff
@@ -148,6 +150,7 @@ public sealed unsafe class ChocoboSkin : IDisposable
         }
 
         var companion = config.ChocoboAsNavi && fairyVisible ? own : null;
+        UpdateMinion(companion != null, fairyVisible);
         if (companion == null)
         {
             Restore();
@@ -163,6 +166,68 @@ public sealed unsafe class ChocoboSkin : IDisposable
         Position = companion.Position;
         Companion = companion;
         IsCasting = companion is IBattleChara { IsCasting: true };
+    }
+
+    /// <summary>Entity "row" of the Road Sparrow minion (0 = not found, so no minion is ever touched).</summary>
+    public uint SparrowId { get; set; }
+
+    /// <summary>Where she is when she takes the place of your minion (null otherwise).</summary>
+    public System.Numerics.Vector3? MinionPosition { get; private set; }
+
+    /// <summary>Your hidden minion's object index, and whether she is standing in for it.</summary>
+    public (int Index, bool Replaced) HiddenMinion => (hiddenMinion, MinionPosition != null);
+
+    /// <summary>That player's Road Sparrow, if it is out. The slot right after a player is that player's minion.</summary>
+    public IGameObject? SparrowOf(IGameObject player)
+    {
+        var obj = objectTable[player.ObjectIndex + 1];
+        return obj != null && SparrowId != 0 && (byte)obj.ObjectKind == MinionKind && obj.BaseId == SparrowId ? obj : null;
+    }
+
+    private const byte MinionKind = 9;
+
+    public void HideMinion(IGameObject minion) => Native(minion)->RenderFlags |= VisibilityFlags.Model;
+
+    /// <summary>Gives back a minion this plugin hid.</summary>
+    public void ReleaseMinion(int index)
+    {
+        minionRedraw[index] = 10;
+        ShowMinion(index);
+    }
+
+    private void ShowMinion(int index)
+    {
+        var obj = objectTable[index];
+        if (obj == null || (byte)obj.ObjectKind != MinionKind)
+            return;
+
+        Native(obj)->RenderFlags &= ~VisibilityFlags.Model;
+        Native(obj)->EnableDraw();
+    }
+
+    /// <summary>Only one fairy: with the chocobo companion replaced, the minion just disappears.</summary>
+    private void UpdateMinion(bool chocoboReplaced, bool fairyVisible)
+    {
+        var me = objectTable.LocalPlayer;
+        var minion = config.MinionAsNavi && fairyVisible && me != null ? SparrowOf(me) : null;
+        MinionPosition = minion != null && !chocoboReplaced ? minion.Position : null;
+        if (hiddenMinion >= 0 && hiddenMinion != (minion?.ObjectIndex ?? -1))
+            RestoreMinion();
+
+        if (minion == null)
+            return;
+
+        HideMinion(minion);
+        hiddenMinion = minion.ObjectIndex;
+    }
+
+    private void RestoreMinion()
+    {
+        if (hiddenMinion < 0)
+            return;
+
+        ReleaseMinion(hiddenMinion);
+        hiddenMinion = -1;
     }
 
     private void Restore()
@@ -193,6 +258,15 @@ public sealed unsafe class ChocoboSkin : IDisposable
 
     private void Redraw()
     {
+        foreach (var (index, frames) in minionRedraw.ToList())
+        {
+            ShowMinion(index);
+            if (frames <= 1)
+                minionRedraw.Remove(index);
+            else
+                minionRedraw[index] = frames - 1;
+        }
+
         foreach (var (id, frames) in redraw.ToList())
         {
             Show(id);
@@ -221,6 +295,10 @@ public sealed unsafe class ChocoboSkin : IDisposable
     {
         actionHook?.Dispose();
         framework.Update -= OnUpdate;
-        framework.RunOnFrameworkThread(Restore).Wait(1000); // give the chocobo back when the plugin is turned off
+        framework.RunOnFrameworkThread(() =>
+        {
+            Restore();
+            RestoreMinion();
+        }).Wait(1000); // give the chocobo and the minion back when the plugin is turned off
     }
 }

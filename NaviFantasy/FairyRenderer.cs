@@ -23,6 +23,7 @@ public sealed class FairyRenderer
     private const float FlapFps = 60f;       // 8 frames -> ~7.5 flaps per second
     private const float BaseSize = 160f;     // pixels at Scale = 1
     private const float ShoulderHeight = 1.45f;    // world units (yalms) above the feet: where her "home" is
+    private const float MinionHeight = 0.6f;       // the same above a minion
     private const float CompanionHeight = 1.2f;    // world units above the chocobo's feet, when she takes its place
     private const float SideDistanceYalms = 0.9f;  // how far to the side of the character she hovers
     private const float WanderYalms = 0.18f;       // how far she flutters around that spot
@@ -119,6 +120,9 @@ public sealed class FairyRenderer
     /// <summary>The replaced chocobo is casting: she flies in circles.</summary>
     public bool CompanionCasting { get; set; }
 
+    /// <summary>The anchor is the minion: unlike at the chocobo, she still flies to the HUD to deliver alerts.</summary>
+    public bool AtMinion { get; set; }
+
     /// <summary>A short spin, for a spell with no cast time.</summary>
     public void Circle() => circleUntil = time + SupportCircleSeconds;
 
@@ -197,7 +201,7 @@ public sealed class FairyRenderer
 
         var anchored = CompanionAnchor.HasValue;
         var basePos = CompanionAnchor ?? player.Position;
-        var height = anchored ? CompanionHeight : ShoulderHeight;
+        var height = !anchored ? ShoulderHeight : AtMinion ? MinionHeight : CompanionHeight;
 
         if (!gameGui.WorldToScreen(basePos + new Vector3(0f, height, 0f), out var shoulder))
             return; // behind the camera / off screen
@@ -235,7 +239,7 @@ public sealed class FairyRenderer
         }
 
         // While she is saying something she moves much less, so the message is easy to read.
-        var calm = !anchored && (bubble.IsShowing || pendingTip != null);
+        var calm = (!anchored || AtMinion) && (bubble.IsShowing || pendingTip != null);
 
         // Pick a new spot to flutter to every second or two, and swap shoulders every now and then.
         retargetTimer -= dt;
@@ -262,7 +266,7 @@ public sealed class FairyRenderer
 
         // Where she wants to be: next to the character's shoulder, or over the HUD number she is talking about.
         Vector2 home;
-        if (!anchored && perchPos.HasValue && time < perchUntil)
+        if ((!anchored || AtMinion) && perchPos.HasValue && time < perchUntil)
         {
             if (perchBeside)
                 home = perchPos.Value + new Vector2(perchSize.X * 0.5f + half + 10f * unit, 0f) + bob * 0.2f;
