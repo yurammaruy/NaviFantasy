@@ -193,6 +193,16 @@ public sealed class ConfigWindow : Window
 
         ImGui.Separator();
         DrawPenumbra();
+
+        // Temporary, until the fairy model exists.
+        if (Export != null)
+        {
+            ImGui.Separator();
+            if (ImGui.Button("Coletar dados do Road Sparrow##minionexport"))
+                OnFramework(() => exportStatus = Export.Run());
+            if (exportStatus.Length > 0)
+                ImGui.TextUnformatted(exportStatus);
+        }
     }
 
     private string hexInput = string.Empty; // what is in the hex box while it is being typed in
@@ -240,6 +250,10 @@ public sealed class ConfigWindow : Window
     /// <summary>Set by the plugin: the Penumbra mod and the other players' fairies.</summary>
     public PenumbraMod? Penumbra { get; set; }
     public RemoteFairies? Others { get; set; }
+
+    /// <summary>Temporary: collects the Road Sparrow files.</summary>
+    public MinionExport? Export { get; set; }
+    private string exportStatus = string.Empty;
     public Action<Action> OnFramework { get; set; } = action => action();
 
     private (string Key, string Arg) penumbraStatus = (string.Empty, string.Empty);

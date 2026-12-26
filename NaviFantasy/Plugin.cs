@@ -116,6 +116,7 @@ public sealed class Plugin : IDalamudPlugin
         remoteFairies = new RemoteFairies(configuration, objectTable, clientState, condition, gameGui, framework, chocobo, penumbraMod,
             owner => new FairyRenderer(configuration, assets, textureProvider, gameGui, objectTable, condition) { Owner = owner });
         configWindow.Penumbra = penumbraMod;
+        configWindow.Export = new MinionExport(pluginInterface, dataManager, objectTable, chocobo);
         configWindow.Others = remoteFairies;
         configWindow.OnFramework = action => framework.RunOnFrameworkThread(action);
         windowSystem.AddWindow(configWindow);
