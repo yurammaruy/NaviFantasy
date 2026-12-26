@@ -15,6 +15,9 @@ public class Configuration : IPluginConfiguration
     /// <summary>The fairy takes the place of your Road Sparrow minion.</summary>
     public bool MinionAsNavi { get; set; } = false;
 
+    /// <summary>Which of the sparrow's animations the fairy model always plays (1 to 3). 0 = as the game does.</summary>
+    public int MinionAnimation { get; set; }
+
     /// <summary>Language of everything the plugin says and shows.</summary>
     public NaviLanguage Language { get; set; } = NaviLanguage.Portuguese;
 

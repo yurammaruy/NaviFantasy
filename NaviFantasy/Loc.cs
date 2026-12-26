@@ -439,11 +439,35 @@ public static class Loc
         },
         ["cfg_minion_note"] = new[]
         {
-            "Invoque o minion Road Sparrow. Se o chocobo já for a fada, o minion apenas some. Só quem tem o Navi Fantasy vê a fada.",
-            "Summon the Road Sparrow minion. If the chocobo is already the fairy, the minion just disappears. Only players with Navi Fantasy see the fairy.",
-            "ミニオンのRoad Sparrowを呼んでください。チョコボがすでに妖精の場合、ミニオンは消えるだけです。妖精が見えるのはNavi Fantasyを使っている人だけです。",
-            "Rufe den Begleiter Road Sparrow. Ist der Chocobo schon die Fee, verschwindet der Begleiter einfach. Nur Spieler mit Navi Fantasy sehen die Fee.",
-            "Invoquez la mascotte Road Sparrow. Si le chocobo est déjà la fée, la mascotte disparaît simplement. Seuls les joueurs avec Navi Fantasy voient la fée.",
+            "Invoque o Road Sparrow. Com o mod do Penumbra gerado, ele vira a fada, inclusive para quem está sincronizado com você. Se o chocobo já for a fada, o minion some na sua tela.",
+            "Summon the Road Sparrow. With the Penumbra mod created, it turns into the fairy, also for players synced with you. If the chocobo is already the fairy, the minion disappears on your screen.",
+            "Road Sparrowを呼んでください。PenumbraのModを作成すると妖精に変わり、同期している相手にも妖精に見えます。チョコボがすでに妖精の場合、自分の画面ではミニオンが消えます。",
+            "Rufe den Road Sparrow. Mit erstelltem Penumbra-Mod wird er zur Fee, auch für synchronisierte Spieler. Ist der Chocobo schon die Fee, verschwindet der Begleiter auf deinem Bildschirm.",
+            "Invoquez le Road Sparrow. Avec le mod Penumbra créé, il devient la fée, aussi pour les joueurs synchronisés. Si le chocobo est déjà la fée, la mascotte disparaît sur votre écran.",
+        },
+        ["cfg_anim"] = new[]
+        {
+            "Animação das asas",
+            "Wing animation",
+            "羽のアニメーション",
+            "Flügelanimation",
+            "Animation des ailes",
+        },
+        ["cfg_anim_original"] = new[]
+        {
+            "Original do jogo",
+            "Game default",
+            "ゲーム標準",
+            "Wie im Spiel",
+            "Comme dans le jeu",
+        },
+        ["pen_nomodel"] = new[]
+        {
+            "Mudança aplicada, mas o modelo do minion não pôde ser criado.",
+            "Change applied, but the minion model could not be built.",
+            "変更を適用しましたが、ミニオンのモデルは作成できませんでした。",
+            "Änderung angewendet, aber das Begleiter-Modell konnte nicht erstellt werden.",
+            "Changement appliqué, mais le modèle de la mascotte n'a pas pu être créé.",
         },
         ["cfg_size"] = new[] { "Tamanho", "Size", "サイズ", "Größe", "Taille" },
         ["cfg_hp"] = new[]

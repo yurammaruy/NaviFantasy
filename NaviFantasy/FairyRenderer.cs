@@ -164,6 +164,16 @@ public sealed class FairyRenderer
     /// <summary>True while she is supposed to be hovering over the HUD.</summary>
     public bool IsPerchActive => time < perchUntil;
 
+    /// <summary>True while she has a message to deliver.</summary>
+    public bool IsBusy => bubble.IsShowing || pendingTip != null || IsPerchActive;
+
+    /// <summary>Not drawn for now: next time she starts again from where she belongs.</summary>
+    public void Rest()
+    {
+        initialized = false;
+        particles.Clear();
+    }
+
     /// <summary>Screen position of the HUD readout to hover over (null = none).</summary>
     public void SetPerch(Vector2? center, Vector2 size = default, bool beside = false)
     {

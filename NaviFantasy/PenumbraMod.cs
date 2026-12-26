@@ -270,7 +270,9 @@ public sealed class PenumbraMod
             if (gamePath == null || !Write(folder, gamePath))
                 return ("pen_nofile", string.Empty);
 
-            return Register() ? ("pen_applied", string.Empty) : ("pen_refused", string.Empty);
+            if (!Register())
+                return ("pen_refused", string.Empty);
+            return modelFailed ? ("pen_nomodel", string.Empty) : ("pen_applied", string.Empty);
         }
         catch (Exception ex)
         {
@@ -296,7 +298,8 @@ public sealed class PenumbraMod
 
             var wanted = Tag(Color(), Mode());
             var current = MtrlTag.Read(File.ReadAllBytes(file), wanted.Length);
-            if (current == null || !current.SequenceEqual(wanted))
+            var noModel = config.MinionAsNavi && Directory.GetFiles(folder, "navim_*.mdl").Length == 0;
+            if (current == null || !current.SequenceEqual(wanted) || noModel)
                 Apply();
         }
         catch (Exception)
@@ -383,7 +386,9 @@ public sealed class PenumbraMod
         {
             pluginInterface.GetIpcSubscriber<string, int>("Penumbra.AddMod.V5").InvokeFunc(ModName);
             var reload = pluginInterface.GetIpcSubscriber<string, string, int>("Penumbra.ReloadMod.V5").InvokeFunc(ModName, ModName);
-            pluginInterface.GetIpcSubscriber<int, int, object>("Penumbra.RedrawObject.V5").InvokeAction(0, 0);
+            var redraw = pluginInterface.GetIpcSubscriber<int, int, object>("Penumbra.RedrawObject.V5");
+            redraw.InvokeAction(0, 0);
+            redraw.InvokeAction(1, 0); // your minion, if one is out
             return reload is 0 or 1;
         }
         catch (Exception)
@@ -397,14 +402,18 @@ public sealed class PenumbraMod
     {
         var meta = NewFormat(folder);
         if (meta != null)
-            return (meta["DefaultData"]?["Files"] as JsonObject)?.Select(p => p.Key).FirstOrDefault();
+            return TagPath(meta["DefaultData"]?["Files"] as JsonObject);
 
         var defaultMod = Path.Combine(folder, "default_mod.json");
         if (!File.Exists(defaultMod))
             return null;
 
-        return (JsonNode.Parse(File.ReadAllText(defaultMod))?["Files"] as JsonObject)?.Select(p => p.Key).FirstOrDefault();
+        return TagPath(JsonNode.Parse(File.ReadAllText(defaultMod))?["Files"] as JsonObject);
     }
+
+    /// <summary>The character material that carries the look (the other files are the minion model).</summary>
+    private static string? TagPath(JsonObject? files)
+        => files?.Select(p => p.Key).FirstOrDefault(k => k.StartsWith("chara/human/", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Newer Penumbra versions move everything into meta.json (FileVersion 4) and delete default_mod.json.
@@ -451,6 +460,66 @@ public sealed class PenumbraMod
                ?? vanilla.FirstOrDefault(p => p.Contains("/obj/hair/"));
     }
 
+    private bool modelFailed; // the last mod was written without the minion model
+
+    /// <summary>The fairy that replaces the Road Sparrow, built from the game's own files.</summary>
+    private void WriteModel(string folder, Dictionary<string, string> files)
+    {
+        modelFailed = false;
+        foreach (var old in Directory.GetFiles(folder, "navim_*"))
+            File.Delete(old);
+        if (!config.MinionAsNavi)
+            return;
+
+        try
+        {
+            if (!FairyColor.TryParse(config.ColorHex, out var color))
+                FairyColor.TryParse(FairyColor.Original, out color);
+            var size = 0.5f + (config.Scale - ConfigWindow.MinScale) * 2.5f; // 0.10x = half, 0.30x = full
+            byte[]? Game(string path) => dataManager.GetFile(path)?.Data;
+
+            var parts = new List<(string Path, byte[]? Data)>
+            {
+                (FairyModel.ModelPath, Game(FairyModel.ModelPath) is { } model ? FairyModel.BuildModel(model, size) : null),
+                (FairyModel.MaterialPath, Game(FairyModel.MaterialPath) is { } material
+                    ? FairyModel.BuildMaterial(material, new System.Numerics.Vector3(color.X, color.Y, color.Z))
+                    : null),
+                (FairyModel.DiffusePath, FairyModel.Diffuse()),
+                (FairyModel.NormalPath, FairyModel.Normal()),
+                (FairyModel.MaskPath, FairyModel.Mask()),
+            };
+            if (config.MinionAnimation > 0)
+            {
+                parts.Add((FairyModel.AnimationPath, Game(FairyModel.AnimationPath) is { } animation
+                    ? FairyModel.BuildAnimation(animation, config.MinionAnimation)
+                    : null));
+            }
+
+            // All or nothing: half a model would look broken.
+            if (parts.Any(part => part.Data == null))
+            {
+                modelFailed = true;
+                return;
+            }
+
+            foreach (var (path, data) in parts)
+            {
+                var hash = data!.Aggregate(2166136261u, (h, b) => (h ^ b) * 16777619u); // a new name for every change
+                var name = $"navim_{hash:X8}{Path.GetExtension(path)}";
+                File.WriteAllBytes(Path.Combine(folder, name), data!);
+                files[path] = name;
+            }
+        }
+        catch (Exception)
+        {
+            modelFailed = true;
+        }
+    }
+
+    /// <summary>True if that minion is wearing a modded Road Sparrow model (yours, or a synced player's).</summary>
+    public bool ShowsFairyModel(ushort objectIndex)
+        => Resources(objectIndex)?.Any(r => Path.IsPathRooted(r.Key) && r.Value.Contains(FairyModel.ModelPath)) == true;
+
     private bool Write(string folder, string gamePath)
     {
         var original = dataManager.GetFile(gamePath)?.Data;
@@ -471,9 +540,15 @@ public sealed class PenumbraMod
             File.Delete(old);
         File.WriteAllBytes(Path.Combine(folder, name), tagged);
 
+        var files = new Dictionary<string, string> { [gamePath] = name };
+        WriteModel(folder, files);
+
         if (NewFormat(folder) is { } converted)
         {
-            converted["DefaultData"] = new JsonObject { ["Files"] = new JsonObject { [gamePath] = name } };
+            var list = new JsonObject();
+            foreach (var (game, local) in files)
+                list[game] = local;
+            converted["DefaultData"] = new JsonObject { ["Files"] = list };
             File.WriteAllText(Path.Combine(folder, "meta.json"), converted.ToJsonString());
             return true;
         }
@@ -482,7 +557,7 @@ public sealed class PenumbraMod
         {
             ["Name"] = string.Empty,
             ["Priority"] = 0,
-            ["Files"] = new Dictionary<string, string> { [gamePath] = name },
+            ["Files"] = files,
             ["FileSwaps"] = new Dictionary<string, string>(),
             ["Manipulations"] = Array.Empty<object>(),
         };

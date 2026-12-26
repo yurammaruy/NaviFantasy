@@ -116,7 +116,7 @@ public sealed class Plugin : IDalamudPlugin
         remoteFairies = new RemoteFairies(configuration, objectTable, clientState, condition, gameGui, framework, chocobo, penumbraMod,
             owner => new FairyRenderer(configuration, assets, textureProvider, gameGui, objectTable, condition) { Owner = owner });
         configWindow.Penumbra = penumbraMod;
-        configWindow.Export = new MinionExport(pluginInterface, dataManager, objectTable, chocobo);
+        chocobo.HasModel = penumbraMod.ShowsFairyModel;
         configWindow.Others = remoteFairies;
         configWindow.OnFramework = action => framework.RunOnFrameworkThread(action);
         windowSystem.AddWindow(configWindow);
@@ -145,7 +145,7 @@ public sealed class Plugin : IDalamudPlugin
     private Dictionary<int, string> MinionPlates()
     {
         var plates = remoteFairies.MinionPlates.ToDictionary(p => p.Index, p => p.Name);
-        var (index, replaced) = chocobo.HiddenMinion;
+        var (index, replaced) = chocobo.Minion;
         if (index >= 0)
             plates[index] = replaced ? configuration.DisplayName : string.Empty;
         return plates;
@@ -239,7 +239,11 @@ public sealed class Plugin : IDalamudPlugin
             fairy.Circle();
         if (chocobo.TakeAttack() is { } enemy)
             fairy.Lunge(enemy);
-        fairy.Draw(dt);
+        chocobo.Speaking = fairy.IsBusy;
+        if (chocobo.ShowsModel && !fairy.IsBusy)
+            fairy.Rest(); // the model is the fairy
+        else
+            fairy.Draw(dt);
         remoteFairies.Draw(dt);
     }
 

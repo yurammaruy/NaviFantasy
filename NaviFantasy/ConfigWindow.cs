@@ -76,6 +76,12 @@ public sealed class ConfigWindow : Window
         });
     }
 
+    private void UpdateModel()
+    {
+        if (config.MinionAsNavi)
+            UpdateMod();
+    }
+
     private void IntSlider(string labelKey, int current, int min, int max, string format, Action<int> set, string id)
     {
         var value = current;
@@ -114,7 +120,10 @@ public sealed class ConfigWindow : Window
         if (ImGui.SliderFloat($"{Loc.Get("cfg_size")}##size", ref scale, MinScale, MaxScale, "%.2fx"))
             config.Scale = Math.Clamp(scale, MinScale, MaxScale);
         if (ImGui.IsItemDeactivatedAfterEdit())
+        {
             save();
+            UpdateModel();
+        }
 
         IntSlider("cfg_volume", config.Volume, Configuration.MinVolume, 100, "%d%%", v => config.Volume = v, "volume");
         IntSlider("cfg_speech", config.SpeechSeconds, 3, 10, "%d s", v => config.SpeechSeconds = Math.Clamp(v, 3, 10), "speech");
@@ -136,6 +145,27 @@ public sealed class ConfigWindow : Window
         ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + 420f);
         ImGui.TextDisabled(Loc.Get("cfg_minion_note"));
         ImGui.PopTextWrapPos();
+
+        if (config.MinionAsNavi)
+        {
+            var original = Loc.Get("cfg_anim_original");
+            string[] choices = { original, "1", "2", "3" };
+            ImGui.SetNextItemWidth(260f);
+            if (ImGui.BeginCombo($"{Loc.Get("cfg_anim")}##minionanim", choices[Math.Clamp(config.MinionAnimation, 0, 3)]))
+            {
+                for (var i = 0; i < choices.Length; i++)
+                {
+                    if (!ImGui.Selectable(choices[i], i == config.MinionAnimation))
+                        continue;
+
+                    config.MinionAnimation = i;
+                    save();
+                    UpdateMod();
+                }
+
+                ImGui.EndCombo();
+            }
+        }
 
         ImGui.Separator();
 
@@ -193,16 +223,6 @@ public sealed class ConfigWindow : Window
 
         ImGui.Separator();
         DrawPenumbra();
-
-        // Temporary, until the fairy model exists.
-        if (Export != null)
-        {
-            ImGui.Separator();
-            if (ImGui.Button("Coletar dados do Road Sparrow##minionexport"))
-                OnFramework(() => exportStatus = Export.Run());
-            if (exportStatus.Length > 0)
-                ImGui.TextUnformatted(exportStatus);
-        }
     }
 
     private string hexInput = string.Empty; // what is in the hex box while it is being typed in
@@ -236,7 +256,10 @@ public sealed class ConfigWindow : Window
             config.ColorHex = FairyColor.ToHex((int)MathF.Round(typed.X * 255f), (int)MathF.Round(typed.Y * 255f), (int)MathF.Round(typed.Z * 255f));
         hexEditing = ImGui.IsItemActive();
         if (ImGui.IsItemDeactivatedAfterEdit())
+        {
             save();
+            UpdateModel();
+        }
 
         ImGui.SameLine();
         if (ImGui.Button($"{Loc.Get("cfg_default")}##fairycolor"))
@@ -244,6 +267,7 @@ public sealed class ConfigWindow : Window
             config.ColorHex = string.Empty;
             hexEditing = false;
             save();
+            UpdateModel();
         }
     }
 
@@ -251,9 +275,6 @@ public sealed class ConfigWindow : Window
     public PenumbraMod? Penumbra { get; set; }
     public RemoteFairies? Others { get; set; }
 
-    /// <summary>Temporary: collects the Road Sparrow files.</summary>
-    public MinionExport? Export { get; set; }
-    private string exportStatus = string.Empty;
     public Action<Action> OnFramework { get; set; } = action => action();
 
     private (string Key, string Arg) penumbraStatus = (string.Empty, string.Empty);
@@ -339,7 +360,10 @@ public sealed class ConfigWindow : Window
         var changed = ImGui.SliderInt($"{label}##fairycolor{label}", ref value, 0, 255);
         ImGui.PopStyleColor(3);
         if (ImGui.IsItemDeactivatedAfterEdit())
+        {
             save();
+            UpdateModel();
+        }
         return changed;
     }
 
