@@ -154,6 +154,9 @@ public sealed unsafe class RemoteFairies : IDisposable
             if (remote.MinionIndex >= 0 && (!hide || remote.MinionIndex != minion!.ObjectIndex))
                 ShowMinion(remote);
 
+            if (minion != null)
+                actions.KeepInTheAir(minion); // their sparrow is a fairy: no perching
+
             if (hide)
             {
                 actions.HideMinion(minion!);

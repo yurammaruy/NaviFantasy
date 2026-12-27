@@ -460,7 +460,7 @@ public sealed class PenumbraMod
                ?? vanilla.FirstOrDefault(p => p.Contains("/obj/hair/"));
     }
 
-    private const string ModelPrefix = "navim4_"; // a new number makes older models be rebuilt
+    private const string ModelPrefix = "navim5_"; // a new number makes older models be rebuilt
 
     private bool modelFailed; // the last mod was written without the minion model
 

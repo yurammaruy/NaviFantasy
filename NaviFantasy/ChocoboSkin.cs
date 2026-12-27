@@ -8,6 +8,7 @@ using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
+using NativeCompanion = FFXIVClientStructs.FFXIV.Client.Game.Character.Companion;
 
 namespace NaviFantasy;
 
@@ -189,6 +190,18 @@ public sealed unsafe class ChocoboSkin : IDisposable
 
     public void HideMinion(IGameObject minion) => Native(minion)->RenderFlags |= VisibilityFlags.Model;
 
+    /// <summary>
+    /// The sparrow wanders and lands on shoulders on its own, pecking with folded wings. A fairy stays in the air beside her
+    /// friend, so hers is treated as an obedient minion. Only for sparrows that are fairies.
+    /// </summary>
+    public void KeepInTheAir(IGameObject minion)
+    {
+        var native = (NativeCompanion*)minion.Address;
+        native->Behavior = CompanionMove.Obedient;
+        if (native->BehaviorState == CompanionBehaviorState.Place) // already sitting: get up and follow
+            native->BehaviorState = CompanionBehaviorState.Follow;
+    }
+
     /// <summary>Gives back a minion this plugin hid.</summary>
     public void ReleaseMinion(int index)
     {
@@ -212,6 +225,8 @@ public sealed unsafe class ChocoboSkin : IDisposable
         var me = objectTable.LocalPlayer;
         var minion = config.MinionAsNavi && me != null ? SparrowOf(me) : null;
         minionIndex = minion?.ObjectIndex ?? -1;
+        if (minion != null)
+            KeepInTheAir(minion);
         MinionPosition = minion != null && fairyVisible && !chocoboReplaced ? minion.Position : null;
 
         // The minion is only hidden while your chocobo is the fairy: there is just one.

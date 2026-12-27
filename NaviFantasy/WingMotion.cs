@@ -16,7 +16,7 @@ public static class WingMotion
 {
     // ------------------------------------------------------------------ tune the beat here
 
-    private const float BeatsPerSecond = 2.5f;
+    private const float BeatsPerSecond = 4.5f;
     private const float Swing = 32f;    // degrees to each side
     private const float Back = 18f;     // degrees the wings rest swept back
     private const float TipSwing = 11f; // extra bend of the outer half, a little late
