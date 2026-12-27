@@ -460,7 +460,7 @@ public sealed class PenumbraMod
                ?? vanilla.FirstOrDefault(p => p.Contains("/obj/hair/"));
     }
 
-    private const string ModelPrefix = "navim3_"; // a new number makes older models be rebuilt
+    private const string ModelPrefix = "navim4_"; // a new number makes older models be rebuilt
 
     private bool modelFailed; // the last mod was written without the minion model
 
@@ -494,12 +494,23 @@ public sealed class PenumbraMod
                 (FairyModel.DiffusePath, textures?.Diffuse),
                 (FairyModel.NormalPath, textures?.Normal),
                 (FairyModel.MaskPath, textures?.Mask),
+                (FairyModel.IdPath, textures?.Id),
             };
-            if (config.MinionAnimation > 0)
+
+            // The fairy's own wing beat, written into the sparrow's animations.
+            var skeleton = Game(FairyModel.SkeletonPath);
+            byte[]? Beat(byte[]? animation)
+                => animation != null && skeleton != null ? WingMotion.Apply(animation, skeleton) : null;
+
+            var idle = Beat(Game(FairyModel.AnimationPath));
+            if (idle != null && config.MinionAnimation > 0)
+                idle = FairyModel.BuildAnimation(idle, config.MinionAnimation);
+            parts.Add((FairyModel.AnimationPath, idle));
+
+            foreach (var path in FairyModel.MovementPaths)
             {
-                parts.Add((FairyModel.AnimationPath, Game(FairyModel.AnimationPath) is { } animation
-                    ? FairyModel.BuildAnimation(animation, config.MinionAnimation)
-                    : null));
+                if (Game(path) is { } movement && Beat(movement) is { } beaten)
+                    parts.Add((path, beaten));
             }
 
             // All or nothing: half a model would look broken.
@@ -530,7 +541,8 @@ public sealed class PenumbraMod
         var built = folder.Length > 0 && Directory.Exists(folder) ? Directory.GetFiles(folder, ModelPrefix + "*").Length : 0;
         var resources = Resources(objectIndex);
         var modded = resources?.Keys.Where(Path.IsPathRooted).Select(p => Path.GetFileName(p)).ToList();
-        return $"model files in the mod: {built}, loaded from mods: "
+        var movements = string.Join(", ", FairyModel.MovementPaths.Where(p => dataManager.FileExists(p)).Select(p => Path.GetFileName(p)));
+        return $"model files in the mod: {built}, movement animations: {(movements.Length > 0 ? movements : "none")}, loaded from mods: "
                + (modded == null ? "no answer" : modded.Count == 0 ? "none" : string.Join(", ", modded));
     }
 

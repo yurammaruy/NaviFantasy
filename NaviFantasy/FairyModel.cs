@@ -23,7 +23,17 @@ public static class FairyModel
     public const string DiffusePath = Body + "texture/v01_m8217b0001_d.tex";
     public const string NormalPath = Body + "texture/v01_m8217b0001_n.tex";
     public const string MaskPath = Body + "texture/v01_m8217b0001_s.tex";
+    public const string IdPath = Body + "texture/v01_m8217b0001_id.tex";
+    public const string SkeletonPath = Root + "skeleton/base/b0001/skl_m8217b0001.sklb";
     public const string AnimationPath = Root + "animation/a0001/bt_common/resident/monster.pap";
+
+    /// <summary>Movement animations the minion may also have: their wing beat is replaced too, if they exist.</summary>
+    public static readonly string[] MovementPaths =
+    {
+        Root + "animation/a0001/bt_common/resident/move.pap",
+        Root + "animation/a0001/bt_common/resident/move_a.pap",
+        Root + "animation/a0001/bt_common/resident/move_b.pap",
+    };
 
     /// <summary>How many animations the sparrow has: any of them can be used all the time.</summary>
     public const int Animations = 3;
@@ -43,7 +53,7 @@ public static class FairyModel
     {
         public Vector3 Position, Normal;
         public Vector2 Uv;
-        public float Wing; // signed x whose sparrow bone moves it; 0 = the body
+        public float Wing; // signed x of a wing point, moved by the sparrow's wing bones; 0 = the body
     }
 
     private sealed class Shape
@@ -133,14 +143,19 @@ public static class FairyModel
             for (var v = 0; v < vertices; v++)
             {
                 var point = v < shape.Points.Count ? shape.Points[v] : new Point { Position = Centre, Normal = Vector3.UnitZ };
-                var donor = point.Wing == 0f
-                    ? body
-                    : wings.Where(o => o.Position.X * point.Wing > 0f).OrderBy(o => MathF.Abs(o.Position.X - point.Wing)).First();
+                var donor = body;
+                var skin = body.Skin;
+                if (point.Wing != 0f)
+                {
+                    // The wing's far end names the two bones: mostly the outer one, a little the inner one.
+                    donor = wings.Where(o => o.Position.X * point.Wing > 0f).OrderByDescending(o => MathF.Abs(o.Position.X)).First();
+                    skin = WingSkin(donor.Skin, MathF.Abs(point.Wing));
+                }
 
                 var position = Centre + (point.Position - Centre) * size;
                 Half4(span, At(0, v), position.X, position.Y, position.Z, 1f);
-                donor.Skin.AsSpan(0, 4).CopyTo(span[At(1, v)..]);
-                donor.Skin.AsSpan(4, 4).CopyTo(span[At(2, v)..]);
+                skin.AsSpan(0, 4).CopyTo(span[At(1, v)..]);
+                skin.AsSpan(4, 4).CopyTo(span[At(2, v)..]);
                 Half4(span, At(3, v), point.Normal.X, point.Normal.Y, point.Normal.Z, 0f);
                 var tangent = Vector3.Cross(point.Normal, Vector3.UnitY);
                 tangent = tangent.LengthSquared() < 1e-4f ? Vector3.UnitX : Vector3.Normalize(tangent);
@@ -217,9 +232,22 @@ public static class FairyModel
             var v = point.Y + (point.Z - point.Y) * t;
             var x = (point.X - 0.5f) * Sprite;
             var y = Centre.Y - (v - 0.5f - OrbOffset) * Sprite;
-            var wing = MathF.Abs(x) < 0.025f ? 0f : MathF.CopySign(MathF.Max(MathF.Abs(x), 0.051f), x);
+            var wing = MathF.Abs(x) < 0.025f ? 0f : x;
             return (new Vector3(x, y, Centre.Z - 0.004f), Atlas(point.X * 512f, v * 512f), wing);
         });
+    }
+
+    /// <summary>
+    /// Weights (4 bytes) then bone numbers (4 bytes): the inner half follows the inner wing bone and passes smoothly to
+    /// the outer one, so the wing keeps its shape while it beats.
+    /// </summary>
+    private static byte[] WingSkin(byte[] tip, float x)
+    {
+        var order = Enumerable.Range(0, 4).OrderByDescending(i => tip[i]).ToArray();
+        byte outer = tip[4 + order[0]], inner = tip[4 + order[1]];
+        var t = Math.Clamp((x - 0.06f) / 0.05f, 0f, 1f);
+        var share = (byte)MathF.Round(255f * t * t * (3f - 2f * t));
+        return new byte[] { (byte)(255 - share), share, 0, 0, inner, outer, 0, 0 };
     }
 
     /// <summary>A thin diamond seen from both sides.</summary>
@@ -309,7 +337,10 @@ public static class FairyModel
 
     // ------------------------------------------------------------------ colours and textures
 
-    /// <summary>The sparrow's material, painted white (the colours are in the texture) with a soft glow of her colour.</summary>
+    /// <summary>
+    /// The sparrow's material, painted white (the colours are in the texture). The first colour row is the soft light of
+    /// her centre; every other row barely glows. The id texture blends between the two.
+    /// </summary>
     public static byte[]? BuildMaterial(byte[] original, Vector3 color)
     {
         if (original.Length < 16 || BinaryPrimitives.ReadUInt16LittleEndian(original.AsSpan(6)) != 2048)
@@ -325,7 +356,8 @@ public static class FairyModel
             var at = table + row * 64;
             Colour(data, at, Vector3.One);       // diffuse
             Colour(data, at + 8, Vector3.Zero);  // no shine
-            Colour(data, at + 16, color * 0.2f); // glow: any stronger and it burns out to white
+            var glow = row == 0 ? Vector3.Lerp(color, Vector3.One, 0.35f) * 0.5f : color * 0.12f;
+            Colour(data, at + 16, glow);
         }
 
         return data;
@@ -342,7 +374,7 @@ public static class FairyModel
     /// The colour, opacity and mask textures, from the atlas of the 2D fairy's images (gzip, RGBA). For a chosen colour
     /// the atlas is the grey one and <paramref name="tint"/> paints it, as the 2D fairy does.
     /// </summary>
-    public static (byte[] Diffuse, byte[] Normal, byte[] Mask)? BuildTextures(byte[] atlas, Vector3 tint)
+    public static (byte[] Diffuse, byte[] Normal, byte[] Mask, byte[] Id)? BuildTextures(byte[] atlas, Vector3 tint)
     {
         var rgba = new byte[AtlasWidth * AtlasHeight * 4];
         using (var gzip = new GZipStream(new MemoryStream(atlas), CompressionMode.Decompress))
@@ -364,11 +396,21 @@ public static class FairyModel
             var at = (y * AtlasWidth + x) * 4;
             var alpha = rgba[at + 3] / 255f;
             var color = Vector3.Lerp(membrane, new Vector3(rgba[at], rgba[at + 1], rgba[at + 2]) * tint, alpha);
+            color = Vector3.Lerp(color, core * 255f, Light(x, y) * 0.6f); // the light washes out the detail around it
             return ((byte)color.X, (byte)color.Y, (byte)color.Z);
         });
 
         var flat = Texture(4, 4, (_, _) => (128, 128, 255)); // flat, and fully opaque
-        return (diffuse, flat, flat);
+        // Red picks the pair of colour rows (always the first); green blends from the dim row (0) to the light (255).
+        var id = Texture(AtlasWidth, AtlasHeight, (x, y) => ((byte)0, (byte)(x >= 512 ? 255 : 255f * Light(x, y)), (byte)0));
+        return (diffuse, flat, flat, id);
+    }
+
+    /// <summary>How much of the central light reaches this point of the wings' picture: 1 at the orb, fading outwards.</summary>
+    private static float Light(int x, int y)
+    {
+        var d = new Vector2(x / 512f - 0.5f, y / 512f - (0.5f + OrbOffset)).Length() / 0.14f;
+        return MathF.Exp(-d * d);
     }
 
     /// <summary>An uncompressed game texture (B8G8R8A8, one level).</summary>
@@ -401,7 +443,7 @@ public static class FairyModel
 
     // ------------------------------------------------------------------ animation
 
-    /// <summary>Makes all the sparrow's animations play one of them (1 to 3), so the wings can be kept flapping.</summary>
+    /// <summary>Makes all the sparrow's animations play one of them (1 to 3), chosen for the body's movement.</summary>
     public static byte[]? BuildAnimation(byte[] original, int choice)
     {
         if (original.Length < 26 || choice is < 1 or > Animations || U32(original, 0) != 0x20706170) // "pap "
