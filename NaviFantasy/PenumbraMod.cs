@@ -298,7 +298,7 @@ public sealed class PenumbraMod
 
             var wanted = Tag(Color(), Mode());
             var current = MtrlTag.Read(File.ReadAllBytes(file), wanted.Length);
-            var noModel = config.MinionAsNavi && Directory.GetFiles(folder, ModelPrefix + "*.mdl").Length == 0;
+            var noModel = (config.MinionAsNavi || config.ChocoboAsNavi) && Directory.GetFiles(folder, ModelPrefix + "*.mdl").Length == 0;
             if (current == null || !current.SequenceEqual(wanted) || noModel)
                 Apply();
         }
@@ -460,9 +460,41 @@ public sealed class PenumbraMod
                ?? vanilla.FirstOrDefault(p => p.Contains("/obj/hair/"));
     }
 
-    private const string ModelPrefix = "navim5_"; // a new number makes older models be rebuilt
+    private const string ModelPrefix = "navim6_"; // a new number makes older models be rebuilt
 
     private bool modelFailed; // the last mod was written without the minion model
+    private bool hasModel;
+    private DateTime modelChecked;
+
+    /// <summary>True if your mod holds the 3D fairy (checked every couple of seconds).</summary>
+    public bool HasModel
+    {
+        get
+        {
+            if (DateTime.UtcNow - modelChecked > TimeSpan.FromSeconds(2))
+            {
+                modelChecked = DateTime.UtcNow;
+                var folder = Clean(config.PenumbraModPath);
+                hasModel = folder.Length > 0 && Directory.Exists(folder) && Directory.GetFiles(folder, ModelPrefix + "*.mdl").Length > 0;
+            }
+
+            return hasModel;
+        }
+    }
+
+    /// <summary>Asks Penumbra to draw a character again. Framework thread only. False if it could not be asked.</summary>
+    public bool Redraw(int objectIndex)
+    {
+        try
+        {
+            pluginInterface.GetIpcSubscriber<int, int, object>("Penumbra.RedrawObject.V5").InvokeAction(objectIndex, 0);
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
 
     /// <summary>The fairy that replaces the Road Sparrow, built from the game's own files.</summary>
     private void WriteModel(string folder, Dictionary<string, string> files)
@@ -470,7 +502,7 @@ public sealed class PenumbraMod
         modelFailed = false;
         foreach (var old in Directory.GetFiles(folder, "navim*"))
             File.Delete(old);
-        if (!config.MinionAsNavi)
+        if (!config.MinionAsNavi && !config.ChocoboAsNavi)
             return;
 
         try

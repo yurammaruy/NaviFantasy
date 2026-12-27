@@ -162,9 +162,19 @@ public sealed unsafe class ChocoboSkin : IDisposable
         if (hiddenId != 0 && hiddenId != companion.EntityId)
             Restore();
 
-        // Set again every frame: the game may rebuild the flags.
-        Native(companion)->RenderFlags |= VisibilityFlags.Model;
         hiddenId = companion.EntityId;
+        if (Use3D && SparrowModel > 0 && ShowAsModel(companion))
+        {
+            Native(companion)->SetDrawOffset(ModelOffset.X, ModelOffset.Y, ModelOffset.Z);
+        }
+        else
+        {
+            LeaveModel();
+            // Set again every frame: the game may rebuild the flags.
+            Native(companion)->RenderFlags |= VisibilityFlags.Model;
+            hiddenByFlag = true;
+        }
+
         Position = companion.Position;
         Companion = companion;
         IsCasting = companion is IBattleChara { IsCasting: true };
@@ -258,11 +268,94 @@ public sealed unsafe class ChocoboSkin : IDisposable
         IsCasting = false;
         usedSupport = false;
         attackTargetId = 0;
-        if (hiddenId == 0)
+        LeaveModel();
+        if (hiddenByFlag && hiddenId != 0)
+            Release(hiddenId);
+        hiddenByFlag = false;
+        hiddenId = 0;
+    }
+
+    // ------------------------------------------------------------------ the chocobo as the 3D fairy
+
+    private bool hiddenByFlag;    // the chocobo is not drawn because of us (the 2D fairy stands in)
+    private uint modelId;         // entity id of the chocobo wearing the fairy's model (0 = none)
+    private int originalModel;    // what it looked like before
+    private float originalScale;
+
+    /// <summary>Set by the plugin while your mod holds the 3D fairy and Penumbra is using it.</summary>
+    public bool Use3D { get; set; }
+
+    /// <summary>The model the Road Sparrow minion uses (0 = unknown).</summary>
+    public int SparrowModel { get; set; }
+
+    /// <summary>Where the 3D fairy flies, measured from where the chocobo really is.</summary>
+    public Vector3 ModelOffset { get; set; }
+
+    /// <summary>Asks Penumbra to draw the object at this index again.</summary>
+    public Func<int, bool>? RedrawModel { get; set; }
+
+    /// <summary>True while your chocobo is wearing the fairy's model.</summary>
+    public bool ModelShown => modelId != 0;
+
+    /// <summary>
+    /// Changes what your own chocobo looks like, on your screen only, to the Road Sparrow, which your mod turns into the
+    /// fairy. No game file of the chocobo is replaced, so no other chocobo can change.
+    /// </summary>
+    private bool ShowAsModel(IGameObject chocobo)
+    {
+        if (modelId != 0 && modelId != chocobo.EntityId)
+            LeaveModel();
+
+        var character = (Character*)chocobo.Address;
+        if (modelId == chocobo.EntityId && character->ModelContainer.ModelCharaId == SparrowModel)
+            return true;
+
+        if (RedrawModel == null)
+            return false;
+
+        if (hiddenByFlag)
+        {
+            Show(chocobo.EntityId);
+            hiddenByFlag = false;
+        }
+
+        redraw.Remove(chocobo.EntityId); // no pending "show yourself" while Penumbra draws it again
+        var native = Native(chocobo);
+        if (modelId == 0)
+        {
+            originalModel = character->ModelContainer.ModelCharaId;
+            originalScale = native->Scale;
+        }
+
+        character->ModelContainer.ModelCharaId = SparrowModel;
+        native->Scale = 1f; // the fairy keeps the sparrow's size
+        if (!RedrawModel(chocobo.ObjectIndex))
+        {
+            character->ModelContainer.ModelCharaId = originalModel;
+            native->Scale = originalScale;
+            return false;
+        }
+
+        modelId = chocobo.EntityId;
+        return true;
+    }
+
+    private void LeaveModel()
+    {
+        if (modelId == 0)
             return;
 
-        Release(hiddenId);
-        hiddenId = 0;
+        var chocobo = objectTable.SearchByEntityId(modelId);
+        modelId = 0;
+        // Gone already: a chocobo summoned again comes back as itself.
+        if (chocobo == null || !IsChocoboOf(chocobo, objectTable.LocalPlayer?.EntityId ?? 0))
+            return;
+
+        var native = Native(chocobo);
+        ((Character*)chocobo.Address)->ModelContainer.ModelCharaId = originalModel;
+        native->Scale = originalScale;
+        native->SetDrawOffset(0f, 0f, 0f);
+        RedrawModel?.Invoke(chocobo.ObjectIndex);
     }
 
     /// <summary>True only for the chocobo companion that belongs to that player.</summary>

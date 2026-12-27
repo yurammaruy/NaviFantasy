@@ -36,6 +36,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly AudioPlayer audio;
     private readonly AlertEngine engine;
     private readonly HudLocator hud;
+    private readonly PenumbraMod penumbra;
     private readonly ChocoboSkin chocobo;
     private readonly CombatVoice combatVoice;
     private readonly CompanionHud companionHud;
@@ -100,8 +101,10 @@ public sealed class Plugin : IDalamudPlugin
         engine = new AlertEngine(configuration, objectTable, partyList, dataManager, condition, facts, clientState, dailies, mailWatcher, radar, tips, memory);
         hud = new HudLocator(gameGui);
         chocobo = new ChocoboSkin(configuration, buddyList, objectTable, clientState, condition, gameGui, framework, interop, log);
-        chocobo.SparrowId = dataManager.GetExcelSheet<Lumina.Excel.Sheets.Companion>(Dalamud.Game.ClientLanguage.English)
-            .FirstOrDefault(r => r.Singular.ExtractText().Equals("road sparrow", StringComparison.OrdinalIgnoreCase)).RowId;
+        var sparrowRow = dataManager.GetExcelSheet<Lumina.Excel.Sheets.Companion>(Dalamud.Game.ClientLanguage.English)
+            .FirstOrDefault(r => r.Singular.ExtractText().Equals("road sparrow", StringComparison.OrdinalIgnoreCase));
+        chocobo.SparrowId = sparrowRow.RowId;
+        chocobo.SparrowModel = sparrowRow.RowId == 0 ? 0 : (int)sparrowRow.Model.RowId;
         combatVoice = new CombatVoice(configuration, objectTable, dataManager, condition, chocobo, radar);
         companionHud = new CompanionHud(assets, textureProvider, gameGui, addonLifecycle, framework, chocobo);
         this.namePlateGui = namePlateGui;
@@ -112,7 +115,8 @@ public sealed class Plugin : IDalamudPlugin
             memory.ForgetAll();
             Say(Loc.Get("forget_done"));
         });
-        var penumbraMod = new PenumbraMod(pluginInterface, dataManager, configuration);
+        var penumbraMod = penumbra = new PenumbraMod(pluginInterface, dataManager, configuration);
+        chocobo.RedrawModel = penumbraMod.Redraw;
         remoteFairies = new RemoteFairies(configuration, objectTable, clientState, condition, gameGui, framework, chocobo, penumbraMod,
             owner => new FairyRenderer(configuration, assets, textureProvider, gameGui, objectTable, condition) { Owner = owner });
         configWindow.Penumbra = penumbraMod;
@@ -234,11 +238,14 @@ public sealed class Plugin : IDalamudPlugin
         fairy.CompanionAnchor = chocobo.Position ?? chocobo.MinionPosition;
         fairy.AtMinion = chocobo.Position == null && chocobo.MinionPosition != null;
         fairy.CompanionCasting = chocobo.IsCasting;
+        chocobo.Use3D = remoteFairies.OwnModActive && penumbra.HasModel;
+        fairy.Model3D = chocobo.Position != null ? chocobo.ModelShown : fairy.AtMinion && remoteFairies.OwnModActive;
         if (chocobo.TakeSupport())
             fairy.Circle();
         if (chocobo.TakeAttack() is { } enemy)
             fairy.Lunge(enemy);
         fairy.Draw(dt);
+        chocobo.ModelOffset = fairy.ModelOffset;
         remoteFairies.Draw(dt);
     }
 

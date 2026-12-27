@@ -46,6 +46,7 @@ public static class FairyModel
     private const float OrbOffset = 0.109f; // as in the 2D fairy: the orb sits a bit below the sprite's centre
 
     private const int AtlasWidth = 1024, AtlasHeight = 512;
+    private const int VeinAlpha = 100; // lower keeps more of the wing, higher cuts more
 
     // ------------------------------------------------------------------ model
 
@@ -401,9 +402,13 @@ public static class FairyModel
         });
 
         var flat = Texture(4, 4, (_, _) => (128, 128, 255)); // flat, and fully opaque
+        // In the normal map blue is opacity: only the veins and rims of the picture stay, the rest is cut away, so the
+        // wings are lines with see-through gaps, as in 2D. The right half (her orb and sparkle) stays whole.
+        var normal = Texture(AtlasWidth, AtlasHeight, (x, y) =>
+            ((byte)128, (byte)128, (byte)(x >= 512 || rgba[(y * AtlasWidth + x) * 4 + 3] >= VeinAlpha ? 255 : 0)));
         // Red picks the pair of colour rows (always the first); green blends from the dim row (0) to the light (255).
         var id = Texture(AtlasWidth, AtlasHeight, (x, y) => ((byte)0, (byte)(x >= 512 ? 255 : 255f * Light(x, y)), (byte)0));
-        return (diffuse, flat, flat, id);
+        return (diffuse, normal, flat, id);
     }
 
     /// <summary>How much of the central light reaches this point of the wings' picture: 1 at the orb, fading outwards.</summary>

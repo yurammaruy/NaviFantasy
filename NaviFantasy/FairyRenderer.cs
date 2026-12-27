@@ -124,8 +124,100 @@ public sealed class FairyRenderer
     /// <summary>The anchor is the minion: unlike at the chocobo, she still flies to the HUD to deliver alerts.</summary>
     public bool AtMinion { get; set; }
 
-    /// <summary>The minion's 3D model is the fairy: only her speech bubble is drawn, over it.</summary>
-    public bool BubbleOnly => AtMinion;
+    /// <summary>
+    /// The 3D model is the fairy (at the minion or the chocobo): only her light, blinking, pixie dust and speech bubble are
+    /// drawn, over it.
+    /// </summary>
+    public bool Model3D { get; set; }
+
+    /// <summary>Where the 3D fairy at the chocobo should be, from the chocobo's feet: hovering, dashing or circling.</summary>
+    public Vector3 ModelOffset { get; private set; }
+
+    private const float ModelLift = 1.0f;     // yalms above the ground, as the chocobo
+    private const float ModelCentre = 0.078f; // the orb, above the model's feet
+    private Vector2 lastModelOrb;
+
+    private Vector3 FlightOffset(Vector3 chocobo)
+    {
+        var offset = new Vector3(MathF.Sin(time * 1.7f) * 0.08f, ModelLift + MathF.Sin(time * 3.1f) * 0.05f, MathF.Cos(time * 1.3f) * 0.08f);
+        var lunge = (time - lungeStart) / LungeSeconds;
+        if (lunge >= 0f && lunge < 1f)
+        {
+            var toEnemy = lungeTarget + new Vector3(0f, ModelLift, 0f) - chocobo - offset;
+            return offset + toEnemy * (MathF.Sin(lunge * MathF.PI) * 0.9f); // there and back
+        }
+
+        if (CompanionCasting || time < circleUntil)
+        {
+            var turn = time * 9f; // about 1.4 turns per second
+            return new Vector3(MathF.Cos(turn) * 0.6f, ModelLift, MathF.Sin(turn) * 0.6f);
+        }
+
+        return offset;
+    }
+
+    /// <summary>The 2D fairy's effects over the 3D one: a small pulsing light, a blinking star and the trail of dust.</summary>
+    private void DrawEffects(float dt, Vector3 anchor)
+    {
+        var world = anchor + new Vector3(0f, ModelCentre, 0f);
+        if (!AtMinion)
+        {
+            ModelOffset = FlightOffset(anchor);
+            world += ModelOffset;
+        }
+
+        if (!gameGui.WorldToScreen(world, out var orb) || !gameGui.WorldToScreen(world + new Vector3(0f, SparrowSprite, 0f), out var top))
+        {
+            particles.Clear();
+            initialized = false;
+            return;
+        }
+
+        var gs = ImGuiHelpers.GlobalScale;
+        var size = Math.Clamp(Vector2.Distance(orb, top), 14f * gs, 360f * gs);
+        var unit = size / 48f;
+        if (!initialized || Vector2.Distance(orb, lastModelOrb) > 600f)
+        {
+            particles.Clear();
+            lastModelOrb = orb;
+            initialized = true;
+        }
+
+        velocity = (orb - lastModelOrb) / MathF.Max(dt, 0.001f);
+        lastModelOrb = orb;
+        lastOrb = orb;
+        lastUnit = unit;
+        position = orb;
+        UpdateParticles(dt, orb, unit);
+
+        var dl = ImGui.GetBackgroundDrawList();
+        var pulse = 0.5f + 0.5f * MathF.Sin(time * 5.2f);
+        var body = tint ?? Vector3.One;
+        var core = Vector3.Lerp(body, Vector3.One, 0.5f);
+        if ((tint == null ? glowTexture : tintGlow).TryGetWrap(out var glow, out _) && glow != null)
+            DrawSprite(dl, glow.Handle, orb, size * (0.34f + 0.08f * pulse), 0f, new Vector4(body, 0.20f + 0.25f * pulse));
+
+        if (sparkleTexture.TryGetWrap(out var sparkle, out _) && sparkle != null)
+        {
+            DrawParticles(dl, sparkle.Handle);
+            var blink = MathF.Pow(MathF.Max(0f, MathF.Sin(time * 2.6f)), 6f); // now and then a star flashes
+            DrawSprite(dl, sparkle.Handle, orb, size * (0.14f + 0.26f * blink), time * 0.6f, new Vector4(core, 0.45f + 0.5f * blink));
+        }
+
+        bubble.Draw(orb, size * 0.5f, dt);
+    }
+
+    private void DrawParticles(ImDrawListPtr dl, ImTextureID sparkle)
+    {
+        foreach (var p in particles)
+        {
+            var t = p.Life / p.MaxLife; // 1 -> 0
+            var twinkle = 0.65f + 0.35f * MathF.Sin(time * 14f + p.Twinkle);
+            var alpha = Math.Clamp(t * 2.2f, 0f, 1f) * twinkle;
+            var radius = p.Size * (0.45f + 0.55f * t);
+            DrawSprite(dl, sparkle, p.Pos, radius, p.Rot, new Vector4(p.Color, alpha));
+        }
+    }
 
     /// <summary>A short spin, for a spell with no cast time.</summary>
     public void Circle() => circleUntil = time + SupportCircleSeconds;
@@ -211,6 +303,14 @@ public sealed class FairyRenderer
             return;
 
         var anchored = CompanionAnchor.HasValue;
+        if (Model3D && anchored)
+        {
+            time += dt;
+            TickTip(dt);
+            DrawEffects(dt, CompanionAnchor!.Value);
+            return;
+        }
+
         var basePos = CompanionAnchor ?? player.Position;
         var height = !anchored ? ShoulderHeight : AtMinion ? MinionHeight : CompanionHeight;
 
@@ -241,27 +341,7 @@ public sealed class FairyRenderer
         var vp = ImGui.GetMainViewport();
         time += dt;
 
-        if (pendingTip != null)
-        {
-            pendingDelay -= dt;
-            if (pendingDelay <= 0f)
-            {
-                bubble.Show(pendingTip, tipDuration);
-                pendingTip = null;
-            }
-        }
-
-        if (BubbleOnly && anchored)
-        {
-            particles.Clear();
-            position = shoulder;
-            velocity = Vector2.Zero;
-            lastOrb = shoulder;
-            lastUnit = unit;
-            initialized = false; // as the 2D fairy she starts again from where she belongs
-            bubble.Draw(position, half, dt);
-            return;
-        }
+        TickTip(dt);
 
         // While she is saying something she moves much less, so the message is easy to read.
         var calm = (!anchored || AtMinion) && (bubble.IsShowing || pendingTip != null);
@@ -463,16 +543,7 @@ public sealed class FairyRenderer
 
         // 2) pixie dust
         if (hasSparkle)
-        {
-            foreach (var p in particles)
-            {
-                var t = p.Life / p.MaxLife; // 1 -> 0
-                var twinkle = 0.65f + 0.35f * MathF.Sin(time * 14f + p.Twinkle);
-                var alpha = Math.Clamp(t * 2.2f, 0f, 1f) * twinkle;
-                var radius = p.Size * (0.45f + 0.55f * t);
-                DrawSprite(dl, sparkle!.Handle, p.Pos, radius, p.Rot, new Vector4(p.Color, alpha));
-            }
-        }
+            DrawParticles(dl, sparkle!.Handle);
 
         // 3) wings
         dl.AddImageQuad(
@@ -496,6 +567,19 @@ public sealed class FairyRenderer
         {
             relMin = Vector2.Min(relMin, bubbleMin - position);
             relMax = Vector2.Max(relMax, bubbleMax - position);
+        }
+    }
+
+    private void TickTip(float dt)
+    {
+        if (pendingTip == null)
+            return;
+
+        pendingDelay -= dt;
+        if (pendingDelay <= 0f)
+        {
+            bubble.Show(pendingTip, tipDuration);
+            pendingTip = null;
         }
     }
 
