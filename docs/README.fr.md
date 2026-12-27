@@ -46,7 +46,6 @@ Activez l'option dans **Général** : votre chocobo de combat cède la place à 
 
 - **Nom :** baptisez votre fée. Vide, elle s'appelle Navi.
 - **Couleur :** curseurs RVB, code hexadécimal et bouton par défaut.
-- **Taille :** réglable à volonté.
 - **Langues :** portugais, anglais, japonais, allemand et français.
 
 <p align="center"><img src="../images/titles/fr_share.png" alt="Fées partagées" width="640"></p>

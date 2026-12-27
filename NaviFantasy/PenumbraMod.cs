@@ -298,7 +298,7 @@ public sealed class PenumbraMod
 
             var wanted = Tag(Color(), Mode());
             var current = MtrlTag.Read(File.ReadAllBytes(file), wanted.Length);
-            var noModel = config.MinionAsNavi && Directory.GetFiles(folder, "navim_*.mdl").Length == 0;
+            var noModel = config.MinionAsNavi && Directory.GetFiles(folder, ModelPrefix + "*.mdl").Length == 0;
             if (current == null || !current.SequenceEqual(wanted) || noModel)
                 Apply();
         }
@@ -460,33 +460,40 @@ public sealed class PenumbraMod
                ?? vanilla.FirstOrDefault(p => p.Contains("/obj/hair/"));
     }
 
+    private const string ModelPrefix = "navim2_"; // a new number makes older models be rebuilt
+
     private bool modelFailed; // the last mod was written without the minion model
 
     /// <summary>The fairy that replaces the Road Sparrow, built from the game's own files.</summary>
     private void WriteModel(string folder, Dictionary<string, string> files)
     {
         modelFailed = false;
-        foreach (var old in Directory.GetFiles(folder, "navim_*"))
+        foreach (var old in Directory.GetFiles(folder, "navim*"))
             File.Delete(old);
         if (!config.MinionAsNavi)
             return;
 
         try
         {
-            if (!FairyColor.TryParse(config.ColorHex, out var color))
+            // Without a chosen colour: the original images. With one: the grey images painted with it.
+            var chosen = FairyColor.TryParse(config.ColorHex, out var color);
+            if (!chosen)
                 FairyColor.TryParse(FairyColor.Original, out color);
-            var size = 0.5f + (config.Scale - ConfigWindow.MinScale) * 2.5f; // 0.10x = half, 0.30x = full
+            var atlas = Path.Combine(pluginInterface.AssemblyLocation.DirectoryName ?? string.Empty, "Assets",
+                chosen ? "fairy_atlas_tint.bin" : "fairy_atlas.bin");
+            var tint = chosen ? new System.Numerics.Vector3(color.X, color.Y, color.Z) : System.Numerics.Vector3.One;
+            var textures = FairyModel.BuildTextures(File.ReadAllBytes(atlas), tint);
             byte[]? Game(string path) => dataManager.GetFile(path)?.Data;
 
             var parts = new List<(string Path, byte[]? Data)>
             {
-                (FairyModel.ModelPath, Game(FairyModel.ModelPath) is { } model ? FairyModel.BuildModel(model, size) : null),
+                (FairyModel.ModelPath, Game(FairyModel.ModelPath) is { } model ? FairyModel.BuildModel(model, 1f) : null),
                 (FairyModel.MaterialPath, Game(FairyModel.MaterialPath) is { } material
                     ? FairyModel.BuildMaterial(material, new System.Numerics.Vector3(color.X, color.Y, color.Z))
                     : null),
-                (FairyModel.DiffusePath, FairyModel.Diffuse()),
-                (FairyModel.NormalPath, FairyModel.Normal()),
-                (FairyModel.MaskPath, FairyModel.Mask()),
+                (FairyModel.DiffusePath, textures?.Diffuse),
+                (FairyModel.NormalPath, textures?.Normal),
+                (FairyModel.MaskPath, textures?.Mask),
             };
             if (config.MinionAnimation > 0)
             {
@@ -505,7 +512,7 @@ public sealed class PenumbraMod
             foreach (var (path, data) in parts)
             {
                 var hash = data!.Aggregate(2166136261u, (h, b) => (h ^ b) * 16777619u); // a new name for every change
-                var name = $"navim_{hash:X8}{Path.GetExtension(path)}";
+                var name = $"{ModelPrefix}{hash:X8}{Path.GetExtension(path)}";
                 File.WriteAllBytes(Path.Combine(folder, name), data!);
                 files[path] = name;
             }
@@ -516,9 +523,16 @@ public sealed class PenumbraMod
         }
     }
 
-    /// <summary>True if that minion is wearing a modded Road Sparrow model (yours, or a synced player's).</summary>
-    public bool ShowsFairyModel(ushort objectIndex)
-        => Resources(objectIndex)?.Any(r => Path.IsPathRooted(r.Key) && r.Value.Contains(FairyModel.ModelPath)) == true;
+    /// <summary>For the Diagnose button: what the game loaded for the minion, and what the mod holds for it.</summary>
+    public string DescribeMinion(ushort objectIndex)
+    {
+        var folder = Clean(config.PenumbraModPath);
+        var built = folder.Length > 0 && Directory.Exists(folder) ? Directory.GetFiles(folder, ModelPrefix + "*").Length : 0;
+        var resources = Resources(objectIndex);
+        var modded = resources?.Keys.Where(Path.IsPathRooted).Select(p => Path.GetFileName(p)).ToList();
+        return $"model files in the mod: {built}, loaded from mods: "
+               + (modded == null ? "no answer" : modded.Count == 0 ? "none" : string.Join(", ", modded));
+    }
 
     private bool Write(string folder, string gamePath)
     {

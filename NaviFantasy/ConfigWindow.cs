@@ -9,8 +9,6 @@ namespace NaviFantasy;
 
 public sealed class ConfigWindow : Window
 {
-    public const float MinScale = 0.1f;
-    public const float MaxScale = 0.3f; // any bigger and she covers too much of the screen
 
     private readonly Configuration config;
     private readonly Action save;
@@ -115,16 +113,7 @@ public sealed class ConfigWindow : Window
         ImGui.Separator();
 
         // ---- size
-        var scale = config.Scale;
         ImGui.SetNextItemWidth(260f);
-        if (ImGui.SliderFloat($"{Loc.Get("cfg_size")}##size", ref scale, MinScale, MaxScale, "%.2fx"))
-            config.Scale = Math.Clamp(scale, MinScale, MaxScale);
-        if (ImGui.IsItemDeactivatedAfterEdit())
-        {
-            save();
-            UpdateModel();
-        }
-
         IntSlider("cfg_volume", config.Volume, Configuration.MinVolume, 100, "%d%%", v => config.Volume = v, "volume");
         IntSlider("cfg_speech", config.SpeechSeconds, 3, 10, "%d s", v => config.SpeechSeconds = Math.Clamp(v, 3, 10), "speech");
 
@@ -338,7 +327,7 @@ public sealed class ConfigWindow : Window
             showTutorial = !showTutorial;
         ImGui.SameLine();
         if (ImGui.SmallButton($"{Loc.Get("pen_diagnose")}##pendiagnose"))
-            OnFramework(() => diagnosis = Penumbra.Diagnose() + Others.DiagnoseTarget());
+            OnFramework(() => diagnosis = Penumbra.Diagnose() + Others.DiagnoseTarget() + Others.DiagnoseMinion());
         if (diagnosis.Length > 0)
         {
             if (ImGui.SmallButton($"{Loc.Get("pen_copy")}##pencopy"))

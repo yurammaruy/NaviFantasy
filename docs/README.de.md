@@ -46,7 +46,6 @@ Unter **Allgemein** aktivieren, und dein Kampfchocobo macht der Fee Platz. Sie *
 
 - **Name:** Taufe deine Fee. Leer heißt sie Navi.
 - **Farbe:** RGB-Regler, Hex-Code und Standard-Knopf.
-- **Größe:** frei einstellbar.
 - **Sprachen:** Portugiesisch, Englisch, Japanisch, Deutsch und Französisch.
 
 <p align="center"><img src="../images/titles/de_share.png" alt="Geteilte Feen" width="640"></p>

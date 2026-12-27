@@ -21,9 +21,10 @@ public sealed class FairyRenderer
     private const int Rows = 2;
     private const int FrameCount = 8;
     private const float FlapFps = 60f;       // 8 frames -> ~7.5 flaps per second
-    private const float BaseSize = 160f;     // pixels at Scale = 1
+    private const float BaseSize = 160f;     // pixels at scale 1
+    private const float SparrowSprite = 0.30f; // side of the sprite in the world: the wings span the sparrow's
     private const float ShoulderHeight = 1.45f;    // world units (yalms) above the feet: where her "home" is
-    private const float MinionHeight = 0.6f;       // the same above a minion
+    private const float MinionHeight = 0.35f;      // where the speech bubble hangs over the minion
     private const float CompanionHeight = 1.2f;    // world units above the chocobo's feet, when she takes its place
     private const float SideDistanceYalms = 0.9f;  // how far to the side of the character she hovers
     private const float WanderYalms = 0.18f;       // how far she flutters around that spot
@@ -123,6 +124,9 @@ public sealed class FairyRenderer
     /// <summary>The anchor is the minion: unlike at the chocobo, she still flies to the HUD to deliver alerts.</summary>
     public bool AtMinion { get; set; }
 
+    /// <summary>The minion's 3D model is the fairy: only her speech bubble is drawn, over it.</summary>
+    public bool BubbleOnly => AtMinion;
+
     /// <summary>A short spin, for a spell with no cast time.</summary>
     public void Circle() => circleUntil = time + SupportCircleSeconds;
 
@@ -163,9 +167,6 @@ public sealed class FairyRenderer
 
     /// <summary>True while she is supposed to be hovering over the HUD.</summary>
     public bool IsPerchActive => time < perchUntil;
-
-    /// <summary>True while she has a message to deliver.</summary>
-    public bool IsBusy => bubble.IsShowing || pendingTip != null || IsPerchActive;
 
     /// <summary>Not drawn for now: next time she starts again from where she belongs.</summary>
     public void Rest()
@@ -230,7 +231,9 @@ public sealed class FairyRenderer
                 depth = Math.Clamp(rawPxPerYalm / mine, 0.08f, 1.15f);
         }
 
-        var scale = config.Scale * depth;
+        // She is as big as the Road Sparrow would be where she is (within what can still be seen and fits the screen).
+        var spriteSize = Math.Clamp(SparrowSprite * rawPxPerYalm, (remote ? 8f : 56f) * ImGuiHelpers.GlobalScale, 360f * ImGuiHelpers.GlobalScale);
+        var scale = spriteSize / BaseSize;
         var half = BaseSize * scale * 0.5f;
         var unit = BaseSize * scale / 48f;   // 1.0 at the default size (0.30x)
         var gs = ImGuiHelpers.GlobalScale;
@@ -246,6 +249,18 @@ public sealed class FairyRenderer
                 bubble.Show(pendingTip, tipDuration);
                 pendingTip = null;
             }
+        }
+
+        if (BubbleOnly && anchored)
+        {
+            particles.Clear();
+            position = shoulder;
+            velocity = Vector2.Zero;
+            lastOrb = shoulder;
+            lastUnit = unit;
+            initialized = false; // as the 2D fairy she starts again from where she belongs
+            bubble.Draw(position, half, dt);
+            return;
         }
 
         // While she is saying something she moves much less, so the message is easy to read.

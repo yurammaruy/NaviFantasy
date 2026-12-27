@@ -9,9 +9,6 @@ public class Configuration : IPluginConfiguration
     public int Version { get; set; } = 4;
 
     /// <summary>Fairy size multiplier. 0.30 is the default size.</summary>
-    public float Scale { get => scale; set => scale = Math.Clamp(value, ConfigWindow.MinScale, ConfigWindow.MaxScale); }
-    private float scale = 0.30f;
-
     /// <summary>The fairy takes the place of your Road Sparrow minion.</summary>
     public bool MinionAsNavi { get; set; } = false;
 

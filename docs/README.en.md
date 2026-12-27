@@ -46,7 +46,6 @@ Turn it on in **General** and your battle chocobo gives way to the fairy. She **
 
 - **Name:** name your fairy. Left blank, she is Navi.
 - **Colour:** RGB sliders, hex code and a Default button.
-- **Size:** set it as you like.
 - **Languages:** Portuguese, English, Japanese, German and French.
 
 <p align="center"><img src="../images/titles/en_share.png" alt="Shared fairies" width="640"></p>

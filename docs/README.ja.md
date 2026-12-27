@@ -45,7 +45,6 @@ Navi Fantasyは、光る妖精をそばに呼ぶDalamudプラグインです。�
 
 - **名前：**自由に命名。空欄ならNavi。
 - **色：**RGBスライダー、16進コード、標準ボタン。
-- **サイズ：**お好みで調整。
 - **言語：**ポルトガル語、英語、日本語、ドイツ語、フランス語。
 
 <p align="center"><img src="../images/titles/ja_share.png" alt="妖精をシェア" width="640"></p>

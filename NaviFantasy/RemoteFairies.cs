@@ -27,8 +27,6 @@ public sealed unsafe class RemoteFairies : IDisposable
         public int MinionIndex = -1; // the minion we hid for this player (-1 = none)
         public int PlateIndex = -1;  // their Road Sparrow, if it stands for the fairy
         public string PlateName = string.Empty;
-        public bool Model;           // it is wearing the fairy model
-        public int ModelCheck;
     }
 
     private readonly Configuration config;
@@ -82,6 +80,15 @@ public sealed unsafe class RemoteFairies : IDisposable
         return $"10 Target: {Short(player.Name.TextValue)}, distance: {Vector3.Distance(player.Position, me.Position):0}, "
                + $"friend: {player.StatusFlags.HasFlag(StatusFlags.Friend)}, see others on: {config.ShowOtherFairies}, "
                + $"fairy shown: {remotes.ContainsKey(player.EntityId)}\n11 Target's mod: {mod.Explain(player.ObjectIndex)}";
+    }
+
+    /// <summary>For the Diagnose button: your own Road Sparrow. Framework thread only.</summary>
+    public string DiagnoseMinion()
+    {
+        var me = objectTable.LocalPlayer;
+        var sparrow = me == null ? null : actions.SparrowOf(me);
+        return $"\n12 Minion mode: {config.MinionAsNavi}, Road Sparrow out: {sparrow != null}"
+               + (sparrow == null ? string.Empty : ", " + mod.DescribeMinion(sparrow.ObjectIndex));
     }
 
     /// <summary>True while your own character is carrying the mod.</summary>
@@ -142,14 +149,8 @@ public sealed unsafe class RemoteFairies : IDisposable
             }
 
             var minion = remote.Look.Minion && remote.Look.Owner.Length > 0 ? actions.SparrowOf(player) : null;
-            if (minion != null && --remote.ModelCheck <= 0)
-            {
-                remote.ModelCheck = 60;
-                remote.Model = mod.ShowsFairyModel(minion.ObjectIndex);
-            }
-
-            // Their model is the fairy already. It is hidden only when their chocobo is one, or if it did not arrive.
-            var hide = minion != null && (chocobo != null || !remote.Model);
+            // Their model is the fairy already. It is only hidden while their chocobo is one.
+            var hide = minion != null && chocobo != null;
             if (remote.MinionIndex >= 0 && (!hide || remote.MinionIndex != minion!.ObjectIndex))
                 ShowMinion(remote);
 
@@ -161,8 +162,7 @@ public sealed unsafe class RemoteFairies : IDisposable
 
             remote.PlateIndex = minion?.ObjectIndex ?? -1;
             remote.PlateName = chocobo != null ? string.Empty : remote.Look.Name.Length > 0 ? remote.Look.Name : "Navi";
-            remote.Fairy.CompanionAnchor = chocobo?.Position ?? (hide ? minion!.Position : null);
-            remote.Fairy.AtMinion = chocobo == null && hide;
+            remote.Fairy.CompanionAnchor = chocobo?.Position;
             remote.Fairy.CompanionCasting = chocobo is IBattleChara { IsCasting: true };
         }
     }

@@ -45,7 +45,6 @@ Ative em **Geral** e seu chocobo de batalha dá lugar à fada. Ela **voa em cír
 
 - **Nome:** batize sua fada. Em branco, ela é a Navi.
 - **Cor:** barras RGB, código hexadecimal e um botão Padrão.
-- **Tamanho:** ajuste como quiser.
 - **Idiomas:** português, inglês, japonês, alemão e francês.
 
 <p align="center"><img src="images/titles/pt_share.png" alt="Fadas compartilhadas" width="640"></p>

@@ -1,13 +1,15 @@
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Numerics;
 
 namespace NaviFantasy;
 
 /// <summary>
-/// Turns the Road Sparrow into the fairy: a glowing body and four butterfly wings written into a copy of the minion's
+/// Turns the Road Sparrow into the fairy: the wings and glow of the 2D fairy, written into a copy of the minion's
 /// own model, read from the user's game at run time. The file keeps its layout; only vertices, triangles, colours and
 /// textures change. Every wing vertex borrows the bone weights of a sparrow wing vertex, so the sparrow's flapping
 /// moves the fairy's wings.
@@ -27,7 +29,13 @@ public static class FairyModel
     public const int Animations = 3;
 
     private static readonly Vector3 Centre = new(0f, 0.078f, 0.004f); // of the glowing body
-    private const float BodyRadius = 0.022f;
+    private const float BodyRadius = 0.014f;
+
+    /// <summary>Side of the 2D sprite in the world: its wings (90% of it) span what the sparrow's did.</summary>
+    private const float Sprite = 0.30f;
+    private const float OrbOffset = 0.109f; // as in the 2D fairy: the orb sits a bit below the sprite's centre
+
+    private const int AtlasWidth = 1024, AtlasHeight = 512;
 
     // ------------------------------------------------------------------ model
 
@@ -160,22 +168,80 @@ public static class FairyModel
     private static Shape Fairy(int lod)
     {
         var shape = new Shape();
-        var (rings, segments, steps) = lod switch { 0 => (10, 14, 16), 1 => (6, 8, 9), _ => (3, 5, 4) };
-        Sphere(shape, rings, segments);
-        foreach (var side in new[] { -1f, 1f })
-        {
-            // Upper wing: long, rising to a rounded tip. Lower wing: shorter, hanging with a little tail.
-            Wing(shape, side, steps, new Vector2(0.012f, 0.084f),
-                top: new[] { new Vector2(0.012f, 0.090f), new(0.050f, 0.135f), new(0.096f, 0.166f), new(0.135f, 0.160f) },
-                bottom: new[] { new Vector2(0.012f, 0.078f), new(0.055f, 0.076f), new(0.108f, 0.096f), new(0.135f, 0.160f) },
-                u0: 0.5f);
-            Wing(shape, side, steps, new Vector2(0.012f, 0.072f),
-                top: new[] { new Vector2(0.012f, 0.075f), new(0.040f, 0.078f), new(0.072f, 0.070f), new(0.092f, 0.042f) },
-                bottom: new[] { new Vector2(0.012f, 0.066f), new(0.022f, 0.036f), new(0.048f, 0.000f), new(0.092f, 0.042f) },
-                u0: 0.5f);
-        }
+        var (rings, segments, columns, rows) = lod switch { 0 => (8, 10, 10, 7), 1 => (6, 8, 6, 4), _ => (3, 5, 4, 3) };
 
+        // Same order as the 2D drawing: halo, wings, bright heart, sparkle. See-through parts are painted in this order.
+        Cross(shape, Sprite * 1.12f, new Vector2(768, 0), 256, planes: 3);
+        Wing(shape, -1f, columns, rows);
+        Wing(shape, 1f, columns, rows);
+        Sphere(shape, rings, segments);
+        Cross(shape, Sprite * 0.17f, new Vector2(512, 0), 256, planes: 3);
+        Cross(shape, Sprite * 0.22f, new Vector2(512, 256), 256, planes: 2);
         return shape;
+    }
+
+    private static Vector2 Atlas(float x, float y) => new(x / AtlasWidth, y / AtlasHeight);
+
+    /// <summary>One half of the 2D sprite's wings on a flat grid; the outer part follows the sparrow's wing bones.</summary>
+    private static void Wing(Shape shape, float side, int columns, int rows)
+    {
+        var left = side < 0f ? 0f : 0.5f;
+        Grid(shape, columns, rows, Vector3.UnitZ, (s, t) =>
+        {
+            var u = left + 0.5f * s;
+            var x = (u - 0.5f) * Sprite;
+            var y = Centre.Y - (t - 0.5f - OrbOffset) * Sprite;
+            var wing = MathF.Abs(x) < 0.025f ? 0f : side * MathF.Max(MathF.Abs(x), 0.051f);
+            return (new Vector3(x, y, Centre.Z - 0.004f), Atlas(u * 512f, t * 512f), wing);
+        });
+    }
+
+    /// <summary>A soft round image on crossed planes, so the glow is there from every side.</summary>
+    private static void Cross(Shape shape, float half, Vector2 origin, float side, int planes)
+    {
+        var axes = new[] { (Vector3.UnitX, Vector3.UnitY), (Vector3.UnitZ, Vector3.UnitY), (Vector3.UnitX, -Vector3.UnitZ) };
+        foreach (var (right, up) in axes.Take(planes))
+        {
+            Grid(shape, 1, 1, Vector3.Cross(right, up), (s, t) =>
+                (Centre + right * ((s - 0.5f) * 2f * half) + up * ((0.5f - t) * 2f * half),
+                 Atlas(origin.X + 1f + s * (side - 2f), origin.Y + 1f + t * (side - 2f)), 0f));
+        }
+    }
+
+    /// <summary>A flat grid seen from both sides. s runs to the right of its front, t downwards.</summary>
+    private static void Grid(Shape shape, int columns, int rows, Vector3 normal, Func<float, float, (Vector3, Vector2, float)> at)
+    {
+        foreach (var face in new[] { 1f, -1f })
+        {
+            var start = shape.Points.Count;
+            for (var i = 0; i <= columns; i++)
+            {
+                for (var j = 0; j <= rows; j++)
+                {
+                    var (position, uv, wing) = at((float)i / columns, (float)j / rows);
+                    shape.Points.Add(new Point { Position = position, Normal = normal * face, Uv = uv, Wing = wing });
+                }
+            }
+
+            for (var i = 0; i < columns; i++)
+            {
+                for (var j = 0; j < rows; j++)
+                {
+                    var a = start + i * (rows + 1) + j; // top left
+                    var b = a + rows + 1;               // top right
+                    if (face > 0f)
+                    {
+                        Triangle(shape, a, a + 1, b);
+                        Triangle(shape, a + 1, b + 1, b);
+                    }
+                    else
+                    {
+                        Triangle(shape, a, b, a + 1);
+                        Triangle(shape, a + 1, b, b + 1);
+                    }
+                }
+            }
+        }
     }
 
     private static void Sphere(Shape shape, int rings, int segments)
@@ -188,7 +254,7 @@ public static class FairyModel
             {
                 var lon = MathF.Tau * s / segments;
                 var n = new Vector3(MathF.Sin(lat) * MathF.Cos(lon), MathF.Cos(lat), MathF.Sin(lat) * MathF.Sin(lon));
-                shape.Points.Add(new Point { Position = Centre + n * BodyRadius, Normal = n, Uv = new(0.25f * s / segments + 0.12f, (float)r / rings) });
+                shape.Points.Add(new Point { Position = Centre + n * BodyRadius, Normal = n, Uv = Atlas(896f, 384f) });
             }
         }
 
@@ -204,58 +270,6 @@ public static class FairyModel
         }
     }
 
-    private static Vector2 Curve(Vector2[] c, float t)
-    {
-        var u = 1f - t;
-        return c[0] * (u * u * u) + c[1] * (3f * u * u * t) + c[2] * (3f * u * t * t) + c[3] * (t * t * t);
-    }
-
-    /// <summary>A flat wing between two curves, drawn from both sides (2.5D).</summary>
-    private static void Wing(Shape shape, float side, int steps, Vector2 root, Vector2[] top, Vector2[] bottom, float u0)
-    {
-        foreach (var face in new[] { 1f, -1f })
-        {
-            var start = shape.Points.Count;
-            for (var i = 0; i <= steps; i++)
-            {
-                var t = (float)i / steps;
-                var a = Curve(top, t);
-                var b = Curve(bottom, t);
-                var row = 0;
-                foreach (var edge in new[] { a, (a + b) * 0.5f, b })
-                {
-                    shape.Points.Add(new Point
-                    {
-                        Position = new Vector3(side * edge.X, edge.Y, -0.006f + face * 0.0004f - edge.X * 0.08f),
-                        Normal = new Vector3(0f, 0f, face),
-                        Uv = new(u0 + 0.5f * t, row * 0.5f),
-                        Wing = side * MathF.Max(edge.X, 0.051f),
-                    });
-                    row++;
-                }
-            }
-
-            for (var i = 0; i < steps; i++)
-            {
-                for (var row = 0; row < 2; row++)
-                {
-                    var a = start + i * 3 + row;
-                    var b = a + 3;
-                    if (side * face > 0f)
-                    {
-                        Triangle(shape, a, a + 1, b);
-                        Triangle(shape, a + 1, b + 1, b);
-                    }
-                    else
-                    {
-                        Triangle(shape, a, b, a + 1);
-                        Triangle(shape, a + 1, b, b + 1);
-                    }
-                }
-            }
-        }
-    }
-
     private static void Triangle(Shape shape, int a, int b, int c)
     {
         shape.Triangles.Add((ushort)a);
@@ -265,24 +279,38 @@ public static class FairyModel
 
     // ------------------------------------------------------------------ colours and textures
 
-    /// <summary>Every colour row of the sparrow's material in the fairy's colour, glowing.</summary>
+    /// <summary>The sparrow's material made see-through and glowing in the fairy's colour.</summary>
     public static byte[]? BuildMaterial(byte[] original, Vector3 color)
     {
-        if (original.Length < 16 || BinaryPrimitives.ReadUInt16LittleEndian(original.AsSpan(6)) < 2048)
+        if (original.Length < 16 || BinaryPrimitives.ReadUInt16LittleEndian(original.AsSpan(6)) != 2048)
             return null;
 
         var data = (byte[])original.Clone();
         var table = 16 + 4 * (data[12] + data[13] + data[14]) + BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(8)) + data[15];
-        if (table + 2048 > data.Length)
+        var shader = table + 2048; // value bytes, keys, constants, samplers, flags
+        if (shader + 12 > data.Length)
             return null;
 
-        var soft = Vector3.Lerp(color, Vector3.One, 0.25f);
         for (var row = 0; row < 32; row++)
         {
             var at = table + row * 64;
-            Colour(data, at, soft);           // diffuse
-            Colour(data, at + 8, color * 0.1f); // specular
-            Colour(data, at + 16, color * 0.9f); // glow
+            Colour(data, at, Vector3.One);       // diffuse: the colours are in the texture
+            Colour(data, at + 8, Vector3.Zero);  // no shine
+            Colour(data, at + 16, color * 0.6f); // glow
+        }
+
+        // Penumbra's "Enable Transparency" (0x10) and "Hide Backfaces" (0x1).
+        var flags = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(shader + 8));
+        BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(shader + 8), flags | 0x11);
+
+        // g_AlphaThreshold: 0, or the faint parts of the glow would be cut away.
+        int keys = U16(data, shader + 2), constants = U16(data, shader + 4), samplers = U16(data, shader + 6);
+        var list = shader + 12 + 8 * keys;
+        var values = list + 8 * constants + 12 * samplers;
+        for (var i = 0; i < constants; i++)
+        {
+            if (U32(data, list + 8 * i) == 0x29AC0223)
+                data.AsSpan(values + U16(data, list + 8 * i + 4), U16(data, list + 8 * i + 6)).Clear();
         }
 
         return data;
@@ -295,48 +323,60 @@ public static class FairyModel
         BinaryPrimitives.WriteHalfLittleEndian(data.AsSpan(at + 4), (Half)c.Z);
     }
 
-    private const int TextureSize = 128;
-
-    /// <summary>Left half: the bright body. Right half: the wings, pale with darker veins and a bright rim.</summary>
-    public static byte[] Diffuse() => Texture((x, y) =>
+    /// <summary>
+    /// The colour, opacity and mask textures, from the atlas of the 2D fairy's images (gzip, RGBA). For a chosen colour
+    /// the atlas is the grey one and <paramref name="tint"/> paints it, as the 2D fairy does.
+    /// </summary>
+    public static (byte[] Diffuse, byte[] Normal, byte[] Mask)? BuildTextures(byte[] atlas, Vector3 tint)
     {
-        if (x < 0.5f)
-            return (255, 255, 255);
+        var rgba = new byte[AtlasWidth * AtlasHeight * 4];
+        using (var gzip = new GZipStream(new MemoryStream(atlas), CompressionMode.Decompress))
+        {
+            var read = 0;
+            for (int n; read < rgba.Length && (n = gzip.Read(rgba, read, rgba.Length - read)) > 0;)
+                read += n;
+            if (read != rgba.Length)
+                return null;
+        }
 
-        var t = (x - 0.5f) * 2f;
-        var rim = MathF.Min(MathF.Min(y, 1f - y) / 0.08f, (1f - t) / 0.05f);
-        if (rim < 1f)
-            return (255, 255, 255);
+        var core = Vector3.Lerp(tint, Vector3.One, 0.5f); // the heart of the orb stays brighter
+        var diffuse = Texture(AtlasWidth, AtlasHeight, (x, y) =>
+        {
+            var at = (y * AtlasWidth + x) * 4;
+            var paint = x >= 512 && x < 768 || x >= 768 && y >= 256 ? core : tint;
+            return ((byte)(rgba[at] * paint.X), (byte)(rgba[at + 1] * paint.Y), (byte)(rgba[at + 2] * paint.Z));
+        });
 
-        var vein = false;
-        foreach (var end in new[] { 0.12f, 0.36f, 0.62f, 0.86f })
-            vein |= MathF.Abs(y - (0.5f + (end - 0.5f) * MathF.Sqrt(t))) < 0.014f;
-        var shade = vein ? 120f : 160f + 90f * MathF.Max(0f, 1f - t * 1.6f);
-        return ((byte)shade, (byte)shade, (byte)MathF.Min(255f, shade + 20f));
-    });
+        // Opacity is the blue channel of the normal map. The halo is as faint as in 2D.
+        var normal = Texture(AtlasWidth, AtlasHeight, (x, y) =>
+        {
+            var alpha = rgba[(y * AtlasWidth + x) * 4 + 3];
+            if (x >= 768 && y < 256)
+                alpha = (byte)(alpha * 0.5f);
+            return (128, 128, alpha);
+        });
 
-    public static byte[] Normal() => Texture((_, _) => (128, 128, 255)); // flat, and fully opaque
-
-    public static byte[] Mask() => Texture((_, _) => (128, 128, 255));
+        return (diffuse, normal, Texture(4, 4, (_, _) => (128, 128, 255)));
+    }
 
     /// <summary>An uncompressed game texture (B8G8R8A8, one level).</summary>
-    private static byte[] Texture(Func<float, float, (byte R, byte G, byte B)> pixel)
+    private static byte[] Texture(int width, int height, Func<int, int, (byte R, byte G, byte B)> pixel)
     {
-        var data = new byte[80 + TextureSize * TextureSize * 4];
+        var data = new byte[80 + width * height * 4];
         var span = data.AsSpan();
         BinaryPrimitives.WriteUInt32LittleEndian(span, 0x800000);
         BinaryPrimitives.WriteUInt32LittleEndian(span[4..], 0x1450);
-        BinaryPrimitives.WriteUInt16LittleEndian(span[8..], TextureSize);
-        BinaryPrimitives.WriteUInt16LittleEndian(span[10..], TextureSize);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[8..], (ushort)width);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[10..], (ushort)height);
         BinaryPrimitives.WriteUInt16LittleEndian(span[12..], 1);
         data[14] = 1;
         BinaryPrimitives.WriteUInt32LittleEndian(span[28..], 80);
-        for (var y = 0; y < TextureSize; y++)
+        for (var y = 0; y < height; y++)
         {
-            for (var x = 0; x < TextureSize; x++)
+            for (var x = 0; x < width; x++)
             {
-                var (r, g, b) = pixel((x + 0.5f) / TextureSize, (y + 0.5f) / TextureSize);
-                var at = 80 + (y * TextureSize + x) * 4;
+                var (r, g, b) = pixel(x, y);
+                var at = 80 + (y * width + x) * 4;
                 data[at] = b;
                 data[at + 1] = g;
                 data[at + 2] = r;

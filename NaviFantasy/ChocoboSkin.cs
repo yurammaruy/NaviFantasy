@@ -30,8 +30,6 @@ public sealed unsafe class ChocoboSkin : IDisposable
     private readonly Dictionary<uint, int> redraw = new(); // released chocobos: frames left asking the game to draw them
     private readonly Dictionary<int, int> minionRedraw = new(); // released minion slots: frames left
     private int minionIndex = -1; // your Road Sparrow while the minion mode is on
-    private int modelCheck;       // frames until Penumbra is asked again
-    private bool modelActive;     // the sparrow is wearing the fairy model
     private int hiddenMinion = -1; // object index of your hidden minion (minions have no entity id of their own)
     private bool healed; // your chocobo was asked to show up once since the plugin started
     private uint attackTargetId; // enemy the chocobo just attacked (0 = none)
@@ -180,15 +178,6 @@ public sealed unsafe class ChocoboSkin : IDisposable
     /// <summary>Your hidden minion's object index, and whether she is standing in for it.</summary>
     public (int Index, bool Replaced) Minion => (minionIndex, MinionPosition != null);
 
-    /// <summary>Asks whether the minion at this index is wearing the fairy model.</summary>
-    public Func<ushort, bool>? HasModel { get; set; }
-
-    /// <summary>True while she has something to say: the 2D fairy takes over from the model.</summary>
-    public bool Speaking { get; set; }
-
-    /// <summary>True while the model is the fairy, so the 2D one must not be drawn.</summary>
-    public bool ShowsModel { get; private set; }
-
     /// <summary>That player's Road Sparrow, if it is out. The slot right after a player is that player's minion.</summary>
     public IGameObject? SparrowOf(IGameObject player)
     {
@@ -221,18 +210,12 @@ public sealed unsafe class ChocoboSkin : IDisposable
     private void UpdateMinion(bool chocoboReplaced, bool fairyVisible)
     {
         var me = objectTable.LocalPlayer;
-        var minion = config.MinionAsNavi && fairyVisible && me != null ? SparrowOf(me) : null;
-        MinionPosition = minion != null && !chocoboReplaced ? minion.Position : null;
+        var minion = config.MinionAsNavi && me != null ? SparrowOf(me) : null;
         minionIndex = minion?.ObjectIndex ?? -1;
-        if (minion != null && --modelCheck <= 0)
-        {
-            modelCheck = 60;
-            modelActive = HasModel?.Invoke(minion.ObjectIndex) ?? false;
-        }
+        MinionPosition = minion != null && fairyVisible && !chocoboReplaced ? minion.Position : null;
 
-        // With the model on, the minion stays visible: it is the fairy, except while the 2D one is talking.
-        ShowsModel = MinionPosition != null && modelActive && !Speaking;
-        var hide = minion != null && !ShowsModel;
+        // The minion is only hidden while your chocobo is the fairy: there is just one.
+        var hide = minion != null && chocoboReplaced;
         if (hiddenMinion >= 0 && (!hide || hiddenMinion != minion!.ObjectIndex))
             RestoreMinion();
 
