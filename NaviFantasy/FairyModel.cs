@@ -9,7 +9,7 @@ using System.Numerics;
 namespace NaviFantasy;
 
 /// <summary>
-/// Turns the Road Sparrow into the fairy: the wings and glow of the 2D fairy, written into a copy of the minion's
+/// Turns the Road Sparrow into the fairy: the wings of the 2D fairy, traced from its picture, written into a copy of the minion's
 /// own model, read from the user's game at run time. The file keeps its layout; only vertices, triangles, colours and
 /// textures change. Every wing vertex borrows the bone weights of a sparrow wing vertex, so the sparrow's flapping
 /// moves the fairy's wings.
@@ -29,7 +29,7 @@ public static class FairyModel
     public const int Animations = 3;
 
     private static readonly Vector3 Centre = new(0f, 0.078f, 0.004f); // of the glowing body
-    private const float BodyRadius = 0.014f;
+    private const float BodyRadius = 0.020f;
 
     /// <summary>Side of the 2D sprite in the world: its wings (90% of it) span what the sparrow's did.</summary>
     private const float Sprite = 0.30f;
@@ -165,46 +165,76 @@ public static class FairyModel
         return data;
     }
 
-    private static Shape Fairy(int lod)
+    /// <summary>
+    /// The outline of the four wings in the 2D fairy's first frame, as columns of (x, top, bottom), in fractions of the
+    /// picture. The model is cut to this shape, so it never depends on the game showing see-through textures.
+    /// </summary>
+    private static readonly Vector3[][] Outlines =
     {
-        var shape = new Shape();
-        var (rings, segments, columns, rows) = lod switch { 0 => (8, 10, 10, 7), 1 => (6, 8, 6, 4), _ => (3, 5, 4, 3) };
-
-        // Same order as the 2D drawing: halo, wings, bright heart, sparkle. See-through parts are painted in this order.
-        Cross(shape, Sprite * 1.12f, new Vector2(768, 0), 256, planes: 3);
-        Wing(shape, -1f, columns, rows);
-        Wing(shape, 1f, columns, rows);
-        Sphere(shape, rings, segments);
-        Cross(shape, Sprite * 0.17f, new Vector2(512, 0), 256, planes: 3);
-        Cross(shape, Sprite * 0.22f, new Vector2(512, 256), 256, planes: 2);
-        return shape;
-    }
+        // left upper wing
+        new[] { new Vector3(0.4658f, 0.5098f, 0.5332f), new Vector3(0.4424f, 0.4688f, 0.5605f), new Vector3(0.4189f, 0.4102f, 0.5957f), new Vector3(0.3955f, 0.3711f, 0.5762f), new Vector3(0.3721f, 0.3379f, 0.5723f), new Vector3(0.3486f, 0.3105f, 0.5664f), new Vector3(0.3252f, 0.2852f, 0.5801f), new Vector3(0.3018f, 0.2617f, 0.5742f), new Vector3(0.2783f, 0.2383f, 0.5645f), new Vector3(0.2549f, 0.2227f, 0.5547f), new Vector3(0.2314f, 0.2012f, 0.543f), new Vector3(0.208f, 0.1875f, 0.5293f), new Vector3(0.1846f, 0.1699f, 0.5098f), new Vector3(0.1611f, 0.1562f, 0.4844f), new Vector3(0.1377f, 0.1445f, 0.4453f), new Vector3(0.1143f, 0.1328f, 0.4023f), new Vector3(0.0908f, 0.123f, 0.3164f), new Vector3(0.0674f, 0.1172f, 0.2227f), new Vector3(0.0439f, 0.1395f, 0.1515f) },
+        // left lower wing
+        new[] { new Vector3(0.4482f, 0.668f, 0.7051f), new Vector3(0.4329f, 0.6484f, 0.7148f), new Vector3(0.4176f, 0.5781f, 0.7344f), new Vector3(0.4023f, 0.5742f, 0.7422f), new Vector3(0.387f, 0.5723f, 0.7422f), new Vector3(0.3717f, 0.5684f, 0.748f), new Vector3(0.3564f, 0.5645f, 0.7559f), new Vector3(0.3411f, 0.5625f, 0.7617f), new Vector3(0.3258f, 0.5605f, 0.7695f), new Vector3(0.3105f, 0.5977f, 0.7812f), new Vector3(0.2952f, 0.5996f, 0.791f), new Vector3(0.2799f, 0.6035f, 0.8086f), new Vector3(0.2646f, 0.6113f, 0.8281f), new Vector3(0.2493f, 0.6172f, 0.8574f), new Vector3(0.234f, 0.627f, 0.8594f), new Vector3(0.2188f, 0.6387f, 0.8555f), new Vector3(0.2035f, 0.6543f, 0.8398f), new Vector3(0.1882f, 0.6719f, 0.8223f), new Vector3(0.1729f, 0.7391f, 0.7511f) },
+        // right upper wing
+        new[] { new Vector3(0.5225f, 0.5195f, 0.5293f), new Vector3(0.546f, 0.5117f, 0.5469f), new Vector3(0.5696f, 0.4355f, 0.5801f), new Vector3(0.5931f, 0.3867f, 0.5781f), new Vector3(0.6166f, 0.3496f, 0.5742f), new Vector3(0.6402f, 0.3203f, 0.5684f), new Vector3(0.6637f, 0.2891f, 0.5742f), new Vector3(0.6873f, 0.2617f, 0.5723f), new Vector3(0.7108f, 0.2422f, 0.5605f), new Vector3(0.7344f, 0.2227f, 0.5508f), new Vector3(0.7579f, 0.2031f, 0.5391f), new Vector3(0.7815f, 0.1875f, 0.5254f), new Vector3(0.805f, 0.1719f, 0.5059f), new Vector3(0.8286f, 0.1582f, 0.4824f), new Vector3(0.8521f, 0.1465f, 0.4551f), new Vector3(0.8757f, 0.1367f, 0.4062f), new Vector3(0.8992f, 0.125f, 0.3223f), new Vector3(0.9227f, 0.123f, 0.2656f), new Vector3(0.9463f, 0.1443f, 0.1563f) },
+        // right lower wing
+        new[] { new Vector3(0.5596f, 0.6582f, 0.6875f), new Vector3(0.5747f, 0.6289f, 0.7129f), new Vector3(0.5897f, 0.5762f, 0.7207f), new Vector3(0.6048f, 0.5723f, 0.7324f), new Vector3(0.6199f, 0.5703f, 0.7402f), new Vector3(0.635f, 0.5664f, 0.748f), new Vector3(0.6501f, 0.5645f, 0.7539f), new Vector3(0.6651f, 0.5605f, 0.7598f), new Vector3(0.6802f, 0.5918f, 0.7676f), new Vector3(0.6953f, 0.5918f, 0.7793f), new Vector3(0.7104f, 0.5977f, 0.7891f), new Vector3(0.7255f, 0.6016f, 0.8008f), new Vector3(0.7406f, 0.6074f, 0.8184f), new Vector3(0.7556f, 0.6152f, 0.8477f), new Vector3(0.7707f, 0.623f, 0.8535f), new Vector3(0.7858f, 0.6309f, 0.8535f), new Vector3(0.8009f, 0.6445f, 0.8398f), new Vector3(0.816f, 0.6621f, 0.8242f), new Vector3(0.8311f, 0.7343f, 0.7463f) },
+    };
 
     private static Vector2 Atlas(float x, float y) => new(x / AtlasWidth, y / AtlasHeight);
 
-    /// <summary>One half of the 2D sprite's wings on a flat grid; the outer part follows the sparrow's wing bones.</summary>
-    private static void Wing(Shape shape, float side, int columns, int rows)
+    private static Shape Fairy(int lod)
     {
-        var left = side < 0f ? 0f : 0.5f;
+        var shape = new Shape();
+        var (rings, segments, step, middle) = lod switch { 0 => (8, 10, 1, true), 1 => (5, 8, 2, true), _ => (3, 5, 3, false) };
+        foreach (var outline in Outlines)
+            Wing(shape, outline, step, middle);
+
+        Sphere(shape, rings, segments);
+        if (lod < 2)
+        {
+            // The cross-shaped sparkle of the 2D fairy, also seen from the side.
+            var half = Sprite * 0.2f;
+            Spike(shape, Vector3.UnitX, Vector3.UnitY, half, 0.0035f);
+            Spike(shape, Vector3.UnitY, -Vector3.UnitX, half, 0.0035f);
+            Spike(shape, Vector3.UnitZ, Vector3.UnitY, half * 0.6f, 0.0035f);
+            Spike(shape, Vector3.UnitY, -Vector3.UnitZ, half, 0.0035f);
+        }
+
+        return shape;
+    }
+
+    /// <summary>One wing as a flat strip between its top and bottom edges; its outer part follows the sparrow's wing bones.</summary>
+    private static void Wing(Shape shape, Vector3[] outline, int step, bool middle)
+    {
+        var columns = (outline.Length - 1) / step;
+        var rows = middle ? 2 : 1;
+        var leftward = outline[^1].X < outline[0].X; // listed from the body outwards: turn it to read left to right
         Grid(shape, columns, rows, Vector3.UnitZ, (s, t) =>
         {
-            var u = left + 0.5f * s;
-            var x = (u - 0.5f) * Sprite;
-            var y = Centre.Y - (t - 0.5f - OrbOffset) * Sprite;
-            var wing = MathF.Abs(x) < 0.025f ? 0f : side * MathF.Max(MathF.Abs(x), 0.051f);
-            return (new Vector3(x, y, Centre.Z - 0.004f), Atlas(u * 512f, t * 512f), wing);
+            var i = (int)MathF.Round((leftward ? 1f - s : s) * columns) * step;
+            var point = outline[i];
+            var v = point.Y + (point.Z - point.Y) * t;
+            var x = (point.X - 0.5f) * Sprite;
+            var y = Centre.Y - (v - 0.5f - OrbOffset) * Sprite;
+            var wing = MathF.Abs(x) < 0.025f ? 0f : MathF.CopySign(MathF.Max(MathF.Abs(x), 0.051f), x);
+            return (new Vector3(x, y, Centre.Z - 0.004f), Atlas(point.X * 512f, v * 512f), wing);
         });
     }
 
-    /// <summary>A soft round image on crossed planes, so the glow is there from every side.</summary>
-    private static void Cross(Shape shape, float half, Vector2 origin, float side, int planes)
+    /// <summary>A thin diamond seen from both sides.</summary>
+    private static void Spike(Shape shape, Vector3 along, Vector3 across, float half, float width)
     {
-        var axes = new[] { (Vector3.UnitX, Vector3.UnitY), (Vector3.UnitZ, Vector3.UnitY), (Vector3.UnitX, -Vector3.UnitZ) };
-        foreach (var (right, up) in axes.Take(planes))
+        var corners = new[] { Centre + along * half, Centre + across * width, Centre - along * half, Centre - across * width };
+        foreach (var face in new[] { 1f, -1f })
         {
-            Grid(shape, 1, 1, Vector3.Cross(right, up), (s, t) =>
-                (Centre + right * ((s - 0.5f) * 2f * half) + up * ((0.5f - t) * 2f * half),
-                 Atlas(origin.X + 1f + s * (side - 2f), origin.Y + 1f + t * (side - 2f)), 0f));
+            var start = shape.Points.Count;
+            foreach (var corner in corners)
+                shape.Points.Add(new Point { Position = corner, Normal = Vector3.Cross(along, across) * face, Uv = Atlas(896f, 384f) });
+
+            var (b, d) = face > 0f ? (1, 3) : (3, 1);
+            Triangle(shape, start, start + b, start + 2);
+            Triangle(shape, start, start + 2, start + d);
         }
     }
 
@@ -279,7 +309,7 @@ public static class FairyModel
 
     // ------------------------------------------------------------------ colours and textures
 
-    /// <summary>The sparrow's material made see-through and glowing in the fairy's colour.</summary>
+    /// <summary>The sparrow's material, painted white (the colours are in the texture) with a soft glow of her colour.</summary>
     public static byte[]? BuildMaterial(byte[] original, Vector3 color)
     {
         if (original.Length < 16 || BinaryPrimitives.ReadUInt16LittleEndian(original.AsSpan(6)) != 2048)
@@ -287,30 +317,15 @@ public static class FairyModel
 
         var data = (byte[])original.Clone();
         var table = 16 + 4 * (data[12] + data[13] + data[14]) + BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(8)) + data[15];
-        var shader = table + 2048; // value bytes, keys, constants, samplers, flags
-        if (shader + 12 > data.Length)
+        if (table + 2048 > data.Length)
             return null;
 
         for (var row = 0; row < 32; row++)
         {
             var at = table + row * 64;
-            Colour(data, at, Vector3.One);       // diffuse: the colours are in the texture
+            Colour(data, at, Vector3.One);       // diffuse
             Colour(data, at + 8, Vector3.Zero);  // no shine
-            Colour(data, at + 16, color * 0.6f); // glow
-        }
-
-        // Penumbra's "Enable Transparency" (0x10) and "Hide Backfaces" (0x1).
-        var flags = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(shader + 8));
-        BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(shader + 8), flags | 0x11);
-
-        // g_AlphaThreshold: 0, or the faint parts of the glow would be cut away.
-        int keys = U16(data, shader + 2), constants = U16(data, shader + 4), samplers = U16(data, shader + 6);
-        var list = shader + 12 + 8 * keys;
-        var values = list + 8 * constants + 12 * samplers;
-        for (var i = 0; i < constants; i++)
-        {
-            if (U32(data, list + 8 * i) == 0x29AC0223)
-                data.AsSpan(values + U16(data, list + 8 * i + 4), U16(data, list + 8 * i + 6)).Clear();
+            Colour(data, at + 16, color * 0.2f); // glow: any stronger and it burns out to white
         }
 
         return data;
@@ -340,23 +355,20 @@ public static class FairyModel
         }
 
         var core = Vector3.Lerp(tint, Vector3.One, 0.5f); // the heart of the orb stays brighter
+        var membrane = new Vector3(62f, 92f, 128f) * tint; // what shows between the veins, where 2D is see-through
         var diffuse = Texture(AtlasWidth, AtlasHeight, (x, y) =>
         {
+            if (x >= 512)
+                return ((byte)(255f * core.X), (byte)(255f * core.Y), (byte)(255f * core.Z));
+
             var at = (y * AtlasWidth + x) * 4;
-            var paint = x >= 512 && x < 768 || x >= 768 && y >= 256 ? core : tint;
-            return ((byte)(rgba[at] * paint.X), (byte)(rgba[at + 1] * paint.Y), (byte)(rgba[at + 2] * paint.Z));
+            var alpha = rgba[at + 3] / 255f;
+            var color = Vector3.Lerp(membrane, new Vector3(rgba[at], rgba[at + 1], rgba[at + 2]) * tint, alpha);
+            return ((byte)color.X, (byte)color.Y, (byte)color.Z);
         });
 
-        // Opacity is the blue channel of the normal map. The halo is as faint as in 2D.
-        var normal = Texture(AtlasWidth, AtlasHeight, (x, y) =>
-        {
-            var alpha = rgba[(y * AtlasWidth + x) * 4 + 3];
-            if (x >= 768 && y < 256)
-                alpha = (byte)(alpha * 0.5f);
-            return (128, 128, alpha);
-        });
-
-        return (diffuse, normal, Texture(4, 4, (_, _) => (128, 128, 255)));
+        var flat = Texture(4, 4, (_, _) => (128, 128, 255)); // flat, and fully opaque
+        return (diffuse, flat, flat);
     }
 
     /// <summary>An uncompressed game texture (B8G8R8A8, one level).</summary>
