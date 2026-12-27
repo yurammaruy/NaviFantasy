@@ -117,6 +117,7 @@ public sealed class Plugin : IDalamudPlugin
         });
         var penumbraMod = penumbra = new PenumbraMod(pluginInterface, dataManager, configuration);
         chocobo.RedrawModel = penumbraMod.Redraw;
+        chocobo.ShowsFairy = penumbraMod.ShowsFairy;
         remoteFairies = new RemoteFairies(configuration, objectTable, clientState, condition, gameGui, framework, chocobo, penumbraMod,
             owner => new FairyRenderer(configuration, assets, textureProvider, gameGui, objectTable, condition) { Owner = owner });
         configWindow.Penumbra = penumbraMod;
@@ -239,7 +240,7 @@ public sealed class Plugin : IDalamudPlugin
         fairy.AtMinion = chocobo.Position == null && chocobo.MinionPosition != null;
         fairy.CompanionCasting = chocobo.IsCasting;
         chocobo.Use3D = remoteFairies.OwnModActive && penumbra.HasModel;
-        fairy.Model3D = chocobo.Position != null ? chocobo.ModelShown : fairy.AtMinion && remoteFairies.OwnModActive;
+        fairy.Model3D = fairy.CompanionAnchor != null; // with a chocobo or minion out, the 2D fairy is never drawn
         if (chocobo.TakeSupport())
             fairy.Circle();
         if (chocobo.TakeAttack() is { } enemy)

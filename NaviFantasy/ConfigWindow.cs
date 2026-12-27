@@ -327,7 +327,7 @@ public sealed class ConfigWindow : Window
             showTutorial = !showTutorial;
         ImGui.SameLine();
         if (ImGui.SmallButton($"{Loc.Get("pen_diagnose")}##pendiagnose"))
-            OnFramework(() => diagnosis = Penumbra.Diagnose() + Others.DiagnoseTarget() + Others.DiagnoseMinion());
+            OnFramework(() => diagnosis = Penumbra.Diagnose() + Others.DiagnoseTarget() + Others.DiagnoseMinion() + Others.DiagnoseChocobo());
         if (diagnosis.Length > 0)
         {
             if (ImGui.SmallButton($"{Loc.Get("pen_copy")}##pencopy"))

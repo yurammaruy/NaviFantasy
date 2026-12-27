@@ -91,6 +91,8 @@ public sealed unsafe class RemoteFairies : IDisposable
                + (sparrow == null ? string.Empty : ", " + mod.DescribeMinion(sparrow.ObjectIndex));
     }
 
+    public string DiagnoseChocobo() => actions.Describe(mod.AnimationName);
+
     /// <summary>True while your own character is carrying the mod.</summary>
     public bool OwnModActive { get; private set; }
 
@@ -138,7 +140,8 @@ public sealed unsafe class RemoteFairies : IDisposable
             }
 
             // Hiding someone's chocobo asks for proof: a mod that names its author (and is not yours, see PenumbraMod.Read).
-            var chocobo = remote.Look.Chocobo && remote.Look.Owner.Length > 0 ? Chocobo(playerId) : null;
+            // No 2D fairy for others any more: their chocobo stays itself until it can wear the 3D one.
+            IGameObject? chocobo = null;
             if (remote.ChocoboId != 0 && remote.ChocoboId != chocobo?.EntityId)
                 Show(remote);
 
@@ -153,9 +156,6 @@ public sealed unsafe class RemoteFairies : IDisposable
             var hide = minion != null && chocobo != null;
             if (remote.MinionIndex >= 0 && (!hide || remote.MinionIndex != minion!.ObjectIndex))
                 ShowMinion(remote);
-
-            if (minion != null)
-                actions.KeepInTheAir(minion); // their sparrow is a fairy: no perching
 
             if (hide)
             {

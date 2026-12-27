@@ -124,10 +124,7 @@ public sealed class FairyRenderer
     /// <summary>The anchor is the minion: unlike at the chocobo, she still flies to the HUD to deliver alerts.</summary>
     public bool AtMinion { get; set; }
 
-    /// <summary>
-    /// The 3D model is the fairy (at the minion or the chocobo): only her light, blinking, pixie dust and speech bubble are
-    /// drawn, over it.
-    /// </summary>
+    /// <summary>A chocobo or minion is out: the 3D model is the fairy, and only her speech bubble is drawn.</summary>
     public bool Model3D { get; set; }
 
     /// <summary>Where the 3D fairy at the chocobo should be, from the chocobo's feet: hovering, dashing or circling.</summary>
@@ -135,7 +132,6 @@ public sealed class FairyRenderer
 
     private const float ModelLift = 1.0f;     // yalms above the ground, as the chocobo
     private const float ModelCentre = 0.078f; // the orb, above the model's feet
-    private Vector2 lastModelOrb;
 
     private Vector3 FlightOffset(Vector3 chocobo)
     {
@@ -156,9 +152,11 @@ public sealed class FairyRenderer
         return offset;
     }
 
-    /// <summary>The 2D fairy's effects over the 3D one: a small pulsing light, a blinking star and the trail of dust.</summary>
-    private void DrawEffects(float dt, Vector3 anchor)
+    /// <summary>Moves the 3D fairy at the chocobo and hangs the speech bubble over the model.</summary>
+    private void DrawModel(float dt, Vector3 anchor)
     {
+        particles.Clear();
+        initialized = false; // as the 2D fairy she starts again from where she belongs
         var world = anchor + new Vector3(0f, ModelCentre, 0f);
         if (!AtMinion)
         {
@@ -166,45 +164,8 @@ public sealed class FairyRenderer
             world += ModelOffset;
         }
 
-        if (!gameGui.WorldToScreen(world, out var orb) || !gameGui.WorldToScreen(world + new Vector3(0f, SparrowSprite, 0f), out var top))
-        {
-            particles.Clear();
-            initialized = false;
-            return;
-        }
-
-        var gs = ImGuiHelpers.GlobalScale;
-        var size = Math.Clamp(Vector2.Distance(orb, top), 14f * gs, 360f * gs);
-        var unit = size / 48f;
-        if (!initialized || Vector2.Distance(orb, lastModelOrb) > 600f)
-        {
-            particles.Clear();
-            lastModelOrb = orb;
-            initialized = true;
-        }
-
-        velocity = (orb - lastModelOrb) / MathF.Max(dt, 0.001f);
-        lastModelOrb = orb;
-        lastOrb = orb;
-        lastUnit = unit;
-        position = orb;
-        UpdateParticles(dt, orb, unit);
-
-        var dl = ImGui.GetBackgroundDrawList();
-        var pulse = 0.5f + 0.5f * MathF.Sin(time * 5.2f);
-        var body = tint ?? Vector3.One;
-        var core = Vector3.Lerp(body, Vector3.One, 0.5f);
-        if ((tint == null ? glowTexture : tintGlow).TryGetWrap(out var glow, out _) && glow != null)
-            DrawSprite(dl, glow.Handle, orb, size * (0.34f + 0.08f * pulse), 0f, new Vector4(body, 0.20f + 0.25f * pulse));
-
-        if (sparkleTexture.TryGetWrap(out var sparkle, out _) && sparkle != null)
-        {
-            DrawParticles(dl, sparkle.Handle);
-            var blink = MathF.Pow(MathF.Max(0f, MathF.Sin(time * 2.6f)), 6f); // now and then a star flashes
-            DrawSprite(dl, sparkle.Handle, orb, size * (0.14f + 0.26f * blink), time * 0.6f, new Vector4(core, 0.45f + 0.5f * blink));
-        }
-
-        bubble.Draw(orb, size * 0.5f, dt);
+        if (gameGui.WorldToScreen(world, out var orb))
+            bubble.Draw(orb, 24f * ImGuiHelpers.GlobalScale, dt);
     }
 
     private void DrawParticles(ImDrawListPtr dl, ImTextureID sparkle)
@@ -307,7 +268,7 @@ public sealed class FairyRenderer
         {
             time += dt;
             TickTip(dt);
-            DrawEffects(dt, CompanionAnchor!.Value);
+            DrawModel(dt, CompanionAnchor!.Value);
             return;
         }
 

@@ -139,6 +139,13 @@ public sealed unsafe class ChocoboSkin : IDisposable
 
         Redraw();
 
+        if (condition[ConditionFlag.Mounted] || condition[ConditionFlag.BetweenAreas])
+        {
+            unsettled = DateTime.UtcNow;
+            checkedMinion = -1;
+            gaveUpId = 0; // try again afterwards
+        }
+
         // Only your own chocobo companion: checked by kind and owner, never taken on trust.
         var own = buddyList.CompanionBuddy?.GameObject;
         if (own != null && (own.Address == nint.Zero || !IsChocoboOf(own, objectTable.LocalPlayer?.EntityId ?? 0)))
@@ -162,18 +169,13 @@ public sealed unsafe class ChocoboSkin : IDisposable
         if (hiddenId != 0 && hiddenId != companion.EntityId)
             Restore();
 
-        hiddenId = companion.EntityId;
-        if (Use3D && SparrowModel > 0 && ShowAsModel(companion))
-        {
-            Native(companion)->SetDrawOffset(ModelOffset.X, ModelOffset.Y, ModelOffset.Z);
-        }
-        else
-        {
+        hiddenId = companion.EntityId; // she takes its name; it is only changed if it can wear the 3D fairy
+        if (!Settled)
             LeaveModel();
-            // Set again every frame: the game may rebuild the flags.
-            Native(companion)->RenderFlags |= VisibilityFlags.Model;
-            hiddenByFlag = true;
-        }
+        else if (Use3D && SparrowModel > 0 && gaveUpId != companion.EntityId && WearModel(companion))
+            Native(companion)->SetDrawOffset(ModelOffset.X, ModelOffset.Y, ModelOffset.Z);
+        else if (!Use3D)
+            LeaveModel();
 
         Position = companion.Position;
         Companion = companion;
@@ -200,18 +202,6 @@ public sealed unsafe class ChocoboSkin : IDisposable
 
     public void HideMinion(IGameObject minion) => Native(minion)->RenderFlags |= VisibilityFlags.Model;
 
-    /// <summary>
-    /// The sparrow wanders and lands on shoulders on its own, pecking with folded wings. A fairy stays in the air beside her
-    /// friend, so hers is treated as an obedient minion. Only for sparrows that are fairies.
-    /// </summary>
-    public void KeepInTheAir(IGameObject minion)
-    {
-        var native = (NativeCompanion*)minion.Address;
-        native->Behavior = CompanionMove.Obedient;
-        if (native->BehaviorState == CompanionBehaviorState.Place) // already sitting: get up and follow
-            native->BehaviorState = CompanionBehaviorState.Follow;
-    }
-
     /// <summary>Gives back a minion this plugin hid.</summary>
     public void ReleaseMinion(int index)
     {
@@ -236,16 +226,20 @@ public sealed unsafe class ChocoboSkin : IDisposable
         var minion = config.MinionAsNavi && me != null ? SparrowOf(me) : null;
         minionIndex = minion?.ObjectIndex ?? -1;
         if (minion != null)
-            KeepInTheAir(minion);
+            WatchPerch(minion);
         MinionPosition = minion != null && fairyVisible && !chocoboReplaced ? minion.Position : null;
 
         // The minion is only hidden while your chocobo is the fairy: there is just one.
-        var hide = minion != null && chocoboReplaced;
+        var hide = minion != null && chocoboReplaced && ModelShown;
         if (hiddenMinion >= 0 && (!hide || hiddenMinion != minion!.ObjectIndex))
             RestoreMinion();
 
         if (!hide)
+        {
+            if (minion != null)
+                CheckMinionModel(minion);
             return;
+        }
 
         HideMinion(minion!);
         hiddenMinion = minion!.ObjectIndex;
@@ -269,18 +263,33 @@ public sealed unsafe class ChocoboSkin : IDisposable
         usedSupport = false;
         attackTargetId = 0;
         LeaveModel();
-        if (hiddenByFlag && hiddenId != 0)
-            Release(hiddenId);
-        hiddenByFlag = false;
         hiddenId = 0;
     }
 
     // ------------------------------------------------------------------ the chocobo as the 3D fairy
 
-    private bool hiddenByFlag;    // the chocobo is not drawn because of us (the 2D fairy stands in)
-    private uint modelId;         // entity id of the chocobo wearing the fairy's model (0 = none)
+    private const int MaxTries = 4;
+    private static readonly TimeSpan Retry = TimeSpan.FromSeconds(1.5);
+
+    private uint modelId;         // entity id of the chocobo we asked to wear the fairy's model (0 = none)
     private int originalModel;    // what it looked like before
     private float originalScale;
+    private bool modelSeen;       // Penumbra confirmed that the fairy is what is drawn
+    private int modelTries;
+    private DateTime nextModelCheck;
+    private uint gaveUpId;        // this chocobo could not change: leave it alone until something changes
+
+    private DateTime unsettled;   // last moment you were mounted or changing area
+    private int checkedMinion = -1;
+    private int minionTries;
+    private DateTime nextMinionCheck;
+    private readonly HashSet<ushort> perchTimelines = new(); // what the sparrow plays on a shoulder, for Diagnose
+
+    /// <summary>A couple of seconds after a mount or a new area, when the game has put everything back.</summary>
+    private bool Settled => DateTime.UtcNow - unsettled > TimeSpan.FromSeconds(2);
+
+    /// <summary>Whether the object at this index is drawn with your mod's fairy model.</summary>
+    public Func<int, bool>? ShowsFairy { get; set; }
 
     /// <summary>Set by the plugin while your mod holds the 3D fairy and Penumbra is using it.</summary>
     public bool Use3D { get; set; }
@@ -294,51 +303,102 @@ public sealed unsafe class ChocoboSkin : IDisposable
     /// <summary>Asks Penumbra to draw the object at this index again.</summary>
     public Func<int, bool>? RedrawModel { get; set; }
 
-    /// <summary>True while your chocobo is wearing the fairy's model.</summary>
-    public bool ModelShown => modelId != 0;
+    /// <summary>True while your chocobo is seen wearing the fairy's model.</summary>
+    public bool ModelShown => modelId != 0 && modelSeen;
 
     /// <summary>
     /// Changes what your own chocobo looks like, on your screen only, to the Road Sparrow, which your mod turns into the
-    /// fairy. No game file of the chocobo is replaced, so no other chocobo can change.
+    /// fairy. Only true once Penumbra says the fairy is what got drawn, so a chocobo is never made to fly.
     /// </summary>
-    private bool ShowAsModel(IGameObject chocobo)
+    private bool WearModel(IGameObject chocobo)
     {
+        if (RedrawModel == null || ShowsFairy == null)
+            return false;
+
         if (modelId != 0 && modelId != chocobo.EntityId)
             LeaveModel();
 
         var character = (Character*)chocobo.Address;
-        if (modelId == chocobo.EntityId && character->ModelContainer.ModelCharaId == SparrowModel)
-            return true;
-
-        if (RedrawModel == null)
-            return false;
-
-        if (hiddenByFlag)
-        {
-            Show(chocobo.EntityId);
-            hiddenByFlag = false;
-        }
-
-        redraw.Remove(chocobo.EntityId); // no pending "show yourself" while Penumbra draws it again
         var native = Native(chocobo);
         if (modelId == 0)
         {
+            redraw.Remove(chocobo.EntityId); // no pending "show yourself" while Penumbra draws it again
             originalModel = character->ModelContainer.ModelCharaId;
             originalScale = native->Scale;
+            modelId = chocobo.EntityId;
+            modelSeen = false;
+            modelTries = 0;
+            nextModelCheck = default;
         }
 
-        character->ModelContainer.ModelCharaId = SparrowModel;
-        native->Scale = 1f; // the fairy keeps the sparrow's size
-        if (!RedrawModel(chocobo.ObjectIndex))
+        var wanted = character->ModelContainer.ModelCharaId == SparrowModel;
+        if (wanted && DateTime.UtcNow < nextModelCheck)
+            return modelSeen;
+
+        nextModelCheck = DateTime.UtcNow + Retry;
+        if (wanted && ShowsFairy(chocobo.ObjectIndex))
         {
-            character->ModelContainer.ModelCharaId = originalModel;
-            native->Scale = originalScale;
+            modelSeen = true;
+            modelTries = 0;
+            return true;
+        }
+
+        modelSeen = false;
+        if (++modelTries > MaxTries)
+        {
+            gaveUpId = chocobo.EntityId;
+            LeaveModel();
             return false;
         }
 
-        modelId = chocobo.EntityId;
-        return true;
+        native->SetDrawOffset(0f, 0f, 0f);
+        character->ModelContainer.ModelCharaId = SparrowModel;
+        native->Scale = 1f; // the fairy keeps the sparrow's size
+        RedrawModel(chocobo.ObjectIndex);
+        return false;
     }
+
+    /// <summary>After a mount the game may bring your sparrow back without the mod: ask for it to be drawn again.</summary>
+    private void CheckMinionModel(IGameObject minion)
+    {
+        if (!Use3D || !Settled || RedrawModel == null || ShowsFairy == null)
+            return;
+
+        if (checkedMinion != minion.ObjectIndex)
+        {
+            checkedMinion = minion.ObjectIndex;
+            minionTries = 0;
+            nextMinionCheck = default;
+        }
+
+        if (DateTime.UtcNow < nextMinionCheck)
+            return;
+
+        nextMinionCheck = DateTime.UtcNow + Retry;
+        if (ShowsFairy(minion.ObjectIndex))
+            minionTries = 0;
+        else if (minionTries++ < MaxTries)
+            RedrawModel(minion.ObjectIndex);
+    }
+
+    private void WatchPerch(IGameObject minion)
+    {
+        var native = (NativeCompanion*)minion.Address;
+        if (native->BehaviorState != CompanionBehaviorState.Place)
+            return;
+
+        for (uint slot = 0; slot < 14; slot++)
+        {
+            var id = ((Character*)minion.Address)->Timeline.TimelineSequencer.GetSlotTimeline(slot);
+            if (id != 0)
+                perchTimelines.Add(id);
+        }
+    }
+
+    /// <summary>For the Diagnose button. <paramref name="name"/> turns an animation number into its name.</summary>
+    public string Describe(Func<ushort, string> name)
+        => $"\n13 Chocobo 3D: mod ready {Use3D}, sparrow model {SparrowModel}, worn {modelId != 0}, seen {modelSeen}, tries {modelTries}, gave up {gaveUpId != 0}"
+           + $"\n14 Shoulder animations: {(perchTimelines.Count > 0 ? string.Join(", ", perchTimelines.Select(name)) : "none seen yet")}";
 
     private void LeaveModel()
     {
@@ -347,6 +407,7 @@ public sealed unsafe class ChocoboSkin : IDisposable
 
         var chocobo = objectTable.SearchByEntityId(modelId);
         modelId = 0;
+        modelSeen = false;
         // Gone already: a chocobo summoned again comes back as itself.
         if (chocobo == null || !IsChocoboOf(chocobo, objectTable.LocalPlayer?.EntityId ?? 0))
             return;

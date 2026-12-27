@@ -482,6 +482,16 @@ public sealed class PenumbraMod
         }
     }
 
+    public string AnimationName(ushort id)
+        => dataManager.GetExcelSheet<Lumina.Excel.Sheets.ActionTimeline>().TryGetRow(id, out var row)
+            ? $"{id} {row.Key.ExtractText()}"
+            : id.ToString();
+
+    /// <summary>True if the object at this index has loaded your mod's fairy model. Framework thread only.</summary>
+    public bool ShowsFairy(int objectIndex)
+        => Resources((ushort)objectIndex)?.Keys.Any(path => Path.GetFileName(path).StartsWith(ModelPrefix, StringComparison.OrdinalIgnoreCase)
+                                                            && path.EndsWith(".mdl", StringComparison.OrdinalIgnoreCase)) == true;
+
     /// <summary>Asks Penumbra to draw a character again. Framework thread only. False if it could not be asked.</summary>
     public bool Redraw(int objectIndex)
     {
