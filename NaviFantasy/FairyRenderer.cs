@@ -13,14 +13,14 @@ namespace NaviFantasy;
 
 /// <summary>
 /// Moves the fairy around the player's on-screen position, keeps her on screen, and draws her:
-/// glow halo, pixie-dust sparkles, flapping wings, a bright orb, and her speech bubble.
+/// pictures of the 3D model beating its wings, and her speech bubble.
 /// </summary>
 public sealed class FairyRenderer
 {
     private const int Columns = 4;
     private const int Rows = 2;
     private const int FrameCount = 8;
-    private const float FlapFps = 60f;       // 8 frames -> ~7.5 flaps per second
+    private const float FlapFps = 36f;       // 8 frames -> 4.5 beats per second, as the 3D model
     private const float BaseSize = 160f;     // pixels at scale 1
     private const float SparrowSprite = 0.30f; // side of the sprite in the world: the wings span the sparrow's
     private const float ShoulderHeight = 1.45f;    // world units (yalms) above the feet: where her "home" is
@@ -30,35 +30,17 @@ public sealed class FairyRenderer
     private const float WanderYalms = 0.18f;       // how far she flutters around that spot
     private const float MouseMargin = 44f;         // she keeps at least this many pixels away from the mouse cursor
     private const float OrbOffsetY = 0.109f; // the orb sits a bit below the sprite's center (fraction of sprite size)
-    private const int MaxParticles = 160;
-    private const float LungeSeconds = 0.55f;       // dash to the enemy and back
+    private const float LungeSeconds = 0.4f;        // dash to the enemy and back
     private const float SupportCircleSeconds = 1.2f; // circles after an instant heal or buff
-
-    private struct Particle
-    {
-        public Vector2 Pos;
-        public Vector2 Vel;
-        public float Life;
-        public float MaxLife;
-        public float Size;     // star radius in pixels
-        public float Rot;
-        public float RotSpeed;
-        public float Twinkle;
-        public Vector3 Color;
-    }
 
     private readonly Configuration config;
     private readonly IGameGui gameGui;
     private readonly IObjectTable objectTable;
     private readonly ICondition condition;
     private readonly ISharedImmediateTexture sheet;
-    private readonly ISharedImmediateTexture glowTexture;
-    private readonly ISharedImmediateTexture sparkleTexture;
     private readonly ISharedImmediateTexture tintSheet; // colourless copies, painted with the chosen colour
-    private readonly ISharedImmediateTexture tintGlow;
     private Vector3? tint;                              // null = original art
     private readonly SpeechBubble bubble;
-    private readonly List<Particle> particles = new();
 
     private Vector2? perchPos;       // where on screen she should hover while delivering an alert (HUD readout)
     private float perchUntil;
@@ -75,10 +57,7 @@ public sealed class FairyRenderer
     private Vector2 relMax = new(1f);
     private float side = Random.Shared.Next(2) == 0 ? -1f : 1f; // -1 left shoulder, +1 right shoulder
     private float sideTimer = 8f;
-    private Vector2 lastOrb;
-    private float lastUnit = 1f;
     private float retargetTimer;
-    private float spawnAccumulator;
     private float time;
     private bool initialized;
     private float circleUntil;
@@ -99,10 +78,7 @@ public sealed class FairyRenderer
         this.objectTable = objectTable;
         this.condition = condition;
         sheet = textureProvider.GetFromFile(Path.Combine(assetsDir, "navi_wings_sheet.png"));
-        glowTexture = textureProvider.GetFromFile(Path.Combine(assetsDir, "navi_glow.png"));
-        sparkleTexture = textureProvider.GetFromFile(Path.Combine(assetsDir, "navi_sparkle.png"));
         tintSheet = textureProvider.GetFromFile(Path.Combine(assetsDir, "navi_wings_sheet_tint.png"));
-        tintGlow = textureProvider.GetFromFile(Path.Combine(assetsDir, "navi_glow_tint.png"));
         bubble = new SpeechBubble(textureProvider, Path.Combine(assetsDir, "speech_bubble.png"));
     }
 
@@ -133,9 +109,20 @@ public sealed class FairyRenderer
     private const float ModelLift = 1.0f;     // yalms above the ground, as the chocobo
     private const float ModelCentre = 0.078f; // the orb, above the model's feet
 
-    private Vector3 FlightOffset(Vector3 chocobo)
+    private Vector3 dart, dartTarget;
+    private float dartUntil;
+
+    private Vector3 FlightOffset(Vector3 chocobo, float dt)
     {
-        var offset = new Vector3(MathF.Sin(time * 1.7f) * 0.08f, ModelLift + MathF.Sin(time * 3.1f) * 0.05f, MathF.Cos(time * 1.3f) * 0.08f);
+        if (time >= dartUntil)
+        {
+            var rnd = Random.Shared;
+            dartUntil = time + 0.35f + rnd.NextSingle() * 0.6f;
+            dartTarget = new Vector3(rnd.NextSingle() - 0.5f, (rnd.NextSingle() - 0.5f) * 0.5f, rnd.NextSingle() - 0.5f) * 0.5f;
+        }
+
+        dart = Vector3.Lerp(dart, dartTarget, MathF.Min(1f, dt * 12f));
+        var offset = dart + new Vector3(0f, ModelLift + MathF.Sin(time * 6f) * 0.02f, 0f);
         var lunge = (time - lungeStart) / LungeSeconds;
         if (lunge >= 0f && lunge < 1f)
         {
@@ -145,7 +132,7 @@ public sealed class FairyRenderer
 
         if (CompanionCasting || time < circleUntil)
         {
-            var turn = time * 9f; // about 1.4 turns per second
+            var turn = time * 13f; // about 2 turns per second
             return new Vector3(MathF.Cos(turn) * 0.6f, ModelLift, MathF.Sin(turn) * 0.6f);
         }
 
@@ -155,29 +142,16 @@ public sealed class FairyRenderer
     /// <summary>Moves the 3D fairy at the chocobo and hangs the speech bubble over the model.</summary>
     private void DrawModel(float dt, Vector3 anchor)
     {
-        particles.Clear();
         initialized = false; // as the 2D fairy she starts again from where she belongs
         var world = anchor + new Vector3(0f, ModelCentre, 0f);
         if (!AtMinion)
         {
-            ModelOffset = FlightOffset(anchor);
+            ModelOffset = FlightOffset(anchor, dt);
             world += ModelOffset;
         }
 
         if (gameGui.WorldToScreen(world, out var orb))
             bubble.Draw(orb, 24f * ImGuiHelpers.GlobalScale, dt);
-    }
-
-    private void DrawParticles(ImDrawListPtr dl, ImTextureID sparkle)
-    {
-        foreach (var p in particles)
-        {
-            var t = p.Life / p.MaxLife; // 1 -> 0
-            var twinkle = 0.65f + 0.35f * MathF.Sin(time * 14f + p.Twinkle);
-            var alpha = Math.Clamp(t * 2.2f, 0f, 1f) * twinkle;
-            var radius = p.Size * (0.45f + 0.55f * t);
-            DrawSprite(dl, sparkle, p.Pos, radius, p.Rot, new Vector4(p.Color, alpha));
-        }
     }
 
     /// <summary>A short spin, for a spell with no cast time.</summary>
@@ -194,7 +168,6 @@ public sealed class FairyRenderer
     public void Say(string text)
     {
         bubble.Show(text);
-        Burst();
     }
 
     /// <summary>"Hey!" immediately, then the actual message. Optionally she flies to the HUD readout (see SetPerch).</summary>
@@ -202,7 +175,6 @@ public sealed class FairyRenderer
     {
         var heyLead = urgent ? 0.25f : 0.85f; // urgent warnings (danger!) do not wait
         bubble.Show("Hey!", urgent ? 0.5f : 1.0f);
-        Burst();
         pendingTip = tip;
         pendingDelay = heyLead;
         tipDuration = tipSeconds;
@@ -215,7 +187,6 @@ public sealed class FairyRenderer
         pendingTip = null;
         perchUntil = 0f;
         bubble.Show(text, seconds);
-        Burst();
     }
 
     /// <summary>True while she is supposed to be hovering over the HUD.</summary>
@@ -225,7 +196,6 @@ public sealed class FairyRenderer
     public void Rest()
     {
         initialized = false;
-        particles.Clear();
     }
 
     /// <summary>Screen position of the HUD readout to hover over (null = none).</summary>
@@ -240,7 +210,6 @@ public sealed class FairyRenderer
     public void Suspend()
     {
         initialized = false;
-        particles.Clear();
         bubble.Dismiss();
         pendingTip = null;
         perchPos = null;
@@ -253,7 +222,6 @@ public sealed class FairyRenderer
         if (player == null || condition[ConditionFlag.BetweenAreas] || condition[ConditionFlag.BetweenAreas51])
         {
             initialized = false;
-            particles.Clear();
             bubble.Dismiss();
             pendingTip = null;
             return;
@@ -311,7 +279,7 @@ public sealed class FairyRenderer
         retargetTimer -= dt;
         if (retargetTimer <= 0f)
         {
-            retargetTimer = 1.2f + Random.Shared.NextSingle() * 1.6f;
+            retargetTimer = 0.45f + Random.Shared.NextSingle() * 0.8f;
             var angle = Random.Shared.NextSingle() * MathF.Tau;
             var radius = 0.7f + Random.Shared.NextSingle() * 0.9f;
             wander = new Vector2(MathF.Cos(angle) * 1.3f, MathF.Sin(angle) * 0.8f) * radius;
@@ -440,12 +408,11 @@ public sealed class FairyRenderer
             position = target;
             velocity = Vector2.Zero;
             initialized = true;
-            particles.Clear();
         }
 
         // Underdamped spring: she overshoots a little, which reads as flying. Much snappier when dodging the mouse.
-        var stiffness = sprint ? 75f : (calm ? 12f : 18f);
-        var damping = 2f * MathF.Sqrt(stiffness) * (sprint ? 0.85f : (calm ? 1.0f : 0.55f)); // calm: no overshoot
+        var stiffness = sprint ? 130f : (calm ? 30f : 65f);
+        var damping = 2f * MathF.Sqrt(stiffness) * (sprint ? 0.85f : (calm ? 1.0f : 0.72f)); // calm: no overshoot
         if (animating)
         {
             // Follow the path closely: the spring would flatten it.
@@ -484,27 +451,8 @@ public sealed class FairyRenderer
         Vector2 Corner(float x, float y) => position + new Vector2(x * cos - y * sin, x * sin + y * cos);
 
         var size = half * 2f;
-        var orb = Corner(0f, size * OrbOffsetY);
-        lastOrb = orb;
-        lastUnit = unit;
-
-        UpdateParticles(dt, orb, unit);
-
         var dl = ImGui.GetBackgroundDrawList();
-        var pulse = 0.5f + 0.5f * MathF.Sin(time * 5.2f);
-        var hasGlow = (tint == null ? glowTexture : tintGlow).TryGetWrap(out var glow, out _) && glow != null;
-        var hasSparkle = sparkleTexture.TryGetWrap(out var sparkle, out _) && sparkle != null;
-
         var body = tint ?? Vector3.One;
-        var core = Vector3.Lerp(body, Vector3.One, 0.5f); // the heart of the orb stays brighter
-
-        // 1) soft halo behind everything
-        if (hasGlow)
-            DrawSprite(dl, glow!.Handle, orb, size * (1.12f + 0.08f * pulse), 0f, new Vector4(body, 0.50f + 0.18f * pulse));
-
-        // 2) pixie dust
-        if (hasSparkle)
-            DrawParticles(dl, sparkle!.Handle);
 
         // 3) wings
         dl.AddImageQuad(
@@ -512,12 +460,6 @@ public sealed class FairyRenderer
             Corner(-half, -half), Corner(half, -half), Corner(half, half), Corner(-half, half),
             uv0, new Vector2(uv1.X, uv0.Y), uv1, new Vector2(uv0.X, uv1.Y),
             ImGui.ColorConvertFloat4ToU32(new Vector4(body, 1f)));
-
-        // 4) bright orb body on top
-        if (hasGlow)
-            DrawSprite(dl, glow!.Handle, orb, size * (0.17f + 0.02f * pulse), 0f, new Vector4(core, 1f));
-        if (hasSparkle)
-            DrawSprite(dl, sparkle!.Handle, orb, size * (0.22f + 0.05f * pulse), time * 0.6f, new Vector4(core, 0.85f));
 
         bubble.Draw(position, half, dt);
 
@@ -552,101 +494,5 @@ public sealed class FairyRenderer
         var maxX = MathF.Max(minX, vp.Pos.X + vp.Size.X - margins.X);
         var maxY = MathF.Max(minY, vp.Pos.Y + vp.Size.Y - margins.Y);
         return new Vector2(Math.Clamp(p.X, minX, maxX), Math.Clamp(p.Y, minY, maxY));
-    }
-
-    private static void DrawSprite(ImDrawListPtr dl, ImTextureID tex, Vector2 center, float radius, float rotation, Vector4 tint)
-    {
-        var color = ImGui.ColorConvertFloat4ToU32(tint);
-        if (MathF.Abs(rotation) < 0.001f)
-        {
-            dl.AddImage(tex, center - new Vector2(radius), center + new Vector2(radius), Vector2.Zero, Vector2.One, color);
-            return;
-        }
-
-        var c = MathF.Cos(rotation);
-        var s = MathF.Sin(rotation);
-        Vector2 P(float x, float y) => center + new Vector2(x * c - y * s, x * s + y * c);
-        dl.AddImageQuad(
-            tex,
-            P(-radius, -radius), P(radius, -radius), P(radius, radius), P(-radius, radius),
-            new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-            color);
-    }
-
-    private void SpawnParticle(Vector2 pos, Vector2 vel, float unit, float lifeMin, float lifeMax)
-    {
-        if (particles.Count >= MaxParticles)
-            return;
-
-        var rnd = Random.Shared;
-        var roll = rnd.NextSingle();
-        var color = roll < 0.6f ? new Vector3(1f, 1f, 1f)
-                  : roll < 0.9f ? new Vector3(0.6f, 0.95f, 1f)
-                  : new Vector3(1f, 0.92f, 0.65f);
-        if (tint is { } chosen) // dust of her colour, some of it paler
-            color = Vector3.Lerp(chosen, Vector3.One, roll < 0.6f ? 0.55f : 0f);
-        var life = lifeMin + rnd.NextSingle() * (lifeMax - lifeMin);
-
-        particles.Add(new Particle
-        {
-            Pos = pos,
-            Vel = vel,
-            Life = life,
-            MaxLife = life,
-            Size = (3f + rnd.NextSingle() * 3.5f) * unit,
-            Rot = rnd.NextSingle() * MathF.Tau,
-            RotSpeed = (rnd.NextSingle() - 0.5f) * 2f,
-            Twinkle = rnd.NextSingle() * MathF.Tau,
-            Color = color,
-        });
-    }
-
-    private void UpdateParticles(float dt, Vector2 orb, float unit)
-    {
-        var rnd = Random.Shared;
-
-        // A steady trickle of dust, and more of it while she is darting around.
-        spawnAccumulator += dt * (14f + MathF.Min(velocity.Length() / 12f, 40f));
-        while (spawnAccumulator >= 1f)
-        {
-            spawnAccumulator -= 1f;
-            var angle = rnd.NextSingle() * MathF.Tau;
-            var dist = rnd.NextSingle() * 6f * unit;
-            var pos = orb + new Vector2(MathF.Cos(angle) * dist, MathF.Sin(angle) * dist);
-            var vel = new Vector2((rnd.NextSingle() - 0.5f) * 28f * unit, (rnd.NextSingle() - 0.2f) * 22f * unit) - velocity * 0.05f;
-            SpawnParticle(pos, vel, unit, 0.7f, 1.4f);
-        }
-
-        for (var i = particles.Count - 1; i >= 0; i--)
-        {
-            var p = particles[i];
-            p.Life -= dt;
-            if (p.Life <= 0f)
-            {
-                particles.RemoveAt(i);
-                continue;
-            }
-
-            p.Vel.Y += 38f * unit * dt;             // dust slowly falls
-            p.Vel *= MathF.Max(0f, 1f - 0.9f * dt); // and loses speed
-            p.Pos += p.Vel * dt;
-            p.Rot += p.RotSpeed * dt;
-            particles[i] = p;
-        }
-    }
-
-    private void Burst()
-    {
-        if (!initialized)
-            return;
-
-        const int count = 26;
-        var rnd = Random.Shared;
-        for (var i = 0; i < count; i++)
-        {
-            var angle = MathF.Tau * i / count + rnd.NextSingle() * 0.2f;
-            var speed = (50f + rnd.NextSingle() * 90f) * lastUnit;
-            SpawnParticle(lastOrb, new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * speed, lastUnit, 0.7f, 1.5f);
-        }
     }
 }

@@ -247,6 +247,7 @@ public sealed class Plugin : IDalamudPlugin
             fairy.Lunge(enemy);
         fairy.Draw(dt);
         chocobo.ModelOffset = fairy.ModelOffset;
+        penumbra.ChocoboOut = chocobo.Out;
         remoteFairies.Draw(dt);
     }
 

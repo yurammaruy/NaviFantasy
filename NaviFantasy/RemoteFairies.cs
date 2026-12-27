@@ -91,6 +91,10 @@ public sealed unsafe class RemoteFairies : IDisposable
                + (sparrow == null ? string.Empty : ", " + mod.DescribeMinion(sparrow.ObjectIndex));
     }
 
+    /// <summary>Temporary tool: copies the selected monster's files to the desktop. Framework thread only.</summary>
+    public string CollectTarget(Dalamud.Plugin.Services.IDataManager data)
+        => TargetExport.Run(objectTable.LocalPlayer?.TargetObject, data, mod.GamePaths, mod.AnimationName);
+
     public string DiagnoseChocobo() => actions.Describe(mod.AnimationName);
 
     /// <summary>True while your own character is carrying the mod.</summary>
@@ -130,6 +134,9 @@ public sealed unsafe class RemoteFairies : IDisposable
             readTimer = ReadEvery;
             ReadNext(me);
         }
+
+        if (OwnModActive)
+            mod.SyncModel();
 
         foreach (var (playerId, remote) in remotes.ToList())
         {

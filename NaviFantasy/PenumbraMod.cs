@@ -298,7 +298,7 @@ public sealed class PenumbraMod
 
             var wanted = Tag(Color(), Mode());
             var current = MtrlTag.Read(File.ReadAllBytes(file), wanted.Length);
-            var noModel = (config.MinionAsNavi || config.ChocoboAsNavi) && Directory.GetFiles(folder, ModelPrefix + "*.mdl").Length == 0;
+            var noModel = WantsModel && Directory.GetFiles(folder, ModelPrefix + "*.mdl").Length == 0;
             if (current == null || !current.SequenceEqual(wanted) || noModel)
                 Apply();
         }
@@ -464,6 +464,30 @@ public sealed class PenumbraMod
 
     private bool modelFailed; // the last mod was written without the minion model
     private bool hasModel;
+    private DateTime nextSync;
+
+    /// <summary>Set by the plugin: your chocobo is out.</summary>
+    public bool ChocoboOut { get; set; }
+
+    // The chocobo and the sparrow share one model: with only the chocobo option on, it is in the mod just while he is out.
+    private bool WantsModel => config.MinionAsNavi || (config.ChocoboAsNavi && ChocoboOut);
+
+    /// <summary>Adds or removes the model when that changes. Framework thread only.</summary>
+    public void SyncModel()
+    {
+        var folder = Clean(config.PenumbraModPath);
+        if (folder.Length == 0 || !Directory.Exists(folder) || DateTime.UtcNow < nextSync
+            || HasModel == WantsModel || (WantsModel && modelFailed))
+            return;
+
+        nextSync = DateTime.UtcNow + TimeSpan.FromSeconds(5);
+        Apply();
+        modelChecked = default;
+    }
+
+    /// <summary>The game files the object at this index has loaded, as far as Penumbra knows.</summary>
+    public IEnumerable<string> GamePaths(int objectIndex)
+        => Resources((ushort)objectIndex)?.Values.SelectMany(v => v).ToArray() ?? Array.Empty<string>();
     private DateTime modelChecked;
 
     /// <summary>True if your mod holds the 3D fairy (checked every couple of seconds).</summary>
@@ -481,6 +505,8 @@ public sealed class PenumbraMod
             return hasModel;
         }
     }
+
+    public string Collect(RemoteFairies others) => others.CollectTarget(dataManager);
 
     public string AnimationName(ushort id)
         => dataManager.GetExcelSheet<Lumina.Excel.Sheets.ActionTimeline>().TryGetRow(id, out var row)
@@ -512,7 +538,7 @@ public sealed class PenumbraMod
         modelFailed = false;
         foreach (var old in Directory.GetFiles(folder, "navim*"))
             File.Delete(old);
-        if (!config.MinionAsNavi && !config.ChocoboAsNavi)
+        if (!WantsModel)
             return;
 
         try

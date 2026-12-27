@@ -328,6 +328,9 @@ public sealed class ConfigWindow : Window
         ImGui.SameLine();
         if (ImGui.SmallButton($"{Loc.Get("pen_diagnose")}##pendiagnose"))
             OnFramework(() => diagnosis = Penumbra.Diagnose() + Others.DiagnoseTarget() + Others.DiagnoseMinion() + Others.DiagnoseChocobo());
+        ImGui.SameLine();
+        if (ImGui.SmallButton($"{Loc.Get("pen_collect")}##pencollect"))
+            OnFramework(() => diagnosis = Penumbra.Collect(Others));
         if (diagnosis.Length > 0)
         {
             if (ImGui.SmallButton($"{Loc.Get("pen_copy")}##pencopy"))

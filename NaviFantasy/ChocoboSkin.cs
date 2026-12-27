@@ -158,6 +158,9 @@ public sealed unsafe class ChocoboSkin : IDisposable
             Release(own.EntityId);
         }
 
+        if (Settled)
+            Out = own != null;
+
         var companion = config.ChocoboAsNavi && fairyVisible ? own : null;
         UpdateMinion(companion != null, fairyVisible);
         if (companion == null)
@@ -223,20 +226,22 @@ public sealed unsafe class ChocoboSkin : IDisposable
     private void UpdateMinion(bool chocoboReplaced, bool fairyVisible)
     {
         var me = objectTable.LocalPlayer;
-        var minion = config.MinionAsNavi && me != null ? SparrowOf(me) : null;
+        var minion = (config.MinionAsNavi || config.ChocoboAsNavi) && me != null ? SparrowOf(me) : null;
         minionIndex = minion?.ObjectIndex ?? -1;
         if (minion != null)
             WatchPerch(minion);
-        MinionPosition = minion != null && fairyVisible && !chocoboReplaced ? minion.Position : null;
+        MinionPosition = config.MinionAsNavi && minion != null && fairyVisible && !chocoboReplaced ? minion.Position : null;
 
-        // The minion is only hidden while your chocobo is the fairy: there is just one.
+        // The minion is only hidden while your chocobo is the fairy: there is just one (and they share the model).
         var hide = minion != null && chocoboReplaced && ModelShown;
+        if (!config.MinionAsNavi && !hide)
+            minionIndex = -1; // an ordinary sparrow keeps its own name
         if (hiddenMinion >= 0 && (!hide || hiddenMinion != minion!.ObjectIndex))
             RestoreMinion();
 
         if (!hide)
         {
-            if (minion != null)
+            if (minion != null && config.MinionAsNavi)
                 CheckMinionModel(minion);
             return;
         }
@@ -287,6 +292,9 @@ public sealed unsafe class ChocoboSkin : IDisposable
 
     /// <summary>A couple of seconds after a mount or a new area, when the game has put everything back.</summary>
     private bool Settled => DateTime.UtcNow - unsettled > TimeSpan.FromSeconds(2);
+
+    /// <summary>Your chocobo is out (kept while you are mounted or changing area).</summary>
+    public bool Out { get; private set; }
 
     /// <summary>Whether the object at this index is drawn with your mod's fairy model.</summary>
     public Func<int, bool>? ShowsFairy { get; set; }

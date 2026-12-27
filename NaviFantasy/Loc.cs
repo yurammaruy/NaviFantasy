@@ -469,6 +469,7 @@ public static class Loc
             "Änderung angewendet, aber das Begleiter-Modell konnte nicht erstellt werden.",
             "Changement appliqué, mais le modèle de la mascotte n'a pas pu être créé.",
         },
+        ["pen_collect"] = new[] { "Coletar alvo", "Collect target", "対象を収集", "Ziel erfassen", "Collecter la cible" },
         ["cfg_size"] = new[] { "Tamanho", "Size", "サイズ", "Größe", "Taille" },
         ["cfg_hp"] = new[]
         {
