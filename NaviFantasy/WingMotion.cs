@@ -16,7 +16,7 @@ public static class WingMotion
 {
     // ------------------------------------------------------------------ tune the beat here
 
-    private const float BeatsPerSecond = 4.5f;
+    private const float BeatsPerSecond = 6.5f;
     private const float Swing = 32f;    // degrees to each side
     private const float Back = 18f;     // degrees the wings rest swept back
     private const float TipSwing = 11f; // extra bend of the outer half, a little late
@@ -25,7 +25,7 @@ public static class WingMotion
     private static readonly string[] WingBones = { "j_ude_a_l", "j_ude_a_r", "j_ude_b_l", "j_ude_b_r" };
 
     /// <summary>The animation file with the new wing beat, or null if the files are not what was expected.</summary>
-    public static byte[]? Apply(byte[] animation, byte[] skeleton)
+    public static byte[]? Apply(byte[] animation, byte[] skeleton, float speed = 1f)
     {
         try
         {
@@ -43,7 +43,7 @@ public static class WingMotion
                 var map = binding.Fields.TryGetValue("transformTrackToBoneIndices", out var list)
                     ? (int[])list
                     : Array.Empty<int>();
-                changed += Rewrite(data, anim, map, bones);
+                changed += Rewrite(data, anim, map, bones, BeatsPerSecond * speed);
             }
 
             return changed > 0 ? data : null;
@@ -67,14 +67,14 @@ public static class WingMotion
         return new Bones(names, (int[])skeleton.Fields["parentIndices"], pose);
     }
 
-    private static int Rewrite(byte[] file, Node anim, int[] map, Bones bones)
+    private static int Rewrite(byte[] file, Node anim, int[] map, Bones bones, float beats)
     {
         var bytes = (Bytes)anim.Fields["data"];
         var data = file.AsSpan(bytes.Start, bytes.Length);
         var tracks = (int)anim.Fields["numberOfTransformTracks"];
         var duration = (float)anim.Fields["duration"];
         var frame = (float)anim.Fields["frameDuration"];
-        var cycles = Math.Max(1, (int)MathF.Round(duration * BeatsPerSecond)); // whole beats, so the loop has no jump
+        var cycles = Math.Max(1, (int)MathF.Round(duration * beats)); // whole beats, so the loop has no jump
 
         var changed = 0;
         var p = Align((int)anim.Fields["maskAndQuantizationSize"], 4);

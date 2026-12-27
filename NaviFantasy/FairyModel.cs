@@ -64,7 +64,7 @@ public static class FairyModel
     }
 
     /// <summary>The minion's model reshaped into the fairy, at this size (1 = about the sparrow's wingspan).</summary>
-    public static byte[]? BuildModel(byte[] original, float size)
+    public static byte[]? BuildModel(byte[] original, float size, bool glow = false)
     {
         var data = (byte[])original.Clone();
         var span = data.AsSpan();
@@ -135,7 +135,7 @@ public static class FairyModel
             if (wings.Count == 0)
                 return null;
 
-            var shape = Fairy(lod);
+            var shape = Fairy(lod, glow);
             var first = (int)U32(span, submeshes + 16 * firstSub);
             var room = (int)U32(span, submeshes + 16 * firstSub + 4);
             if (shape.Points.Count > vertices || shape.Triangles.Count > room)
@@ -199,15 +199,16 @@ public static class FairyModel
 
     private static Vector2 Atlas(float x, float y) => new(x / AtlasWidth, y / AtlasHeight);
 
-    private static Shape Fairy(int lod)
+    private static Shape Fairy(int lod, bool glow)
     {
         var shape = new Shape();
         var (rings, segments, step, middle) = lod switch { 0 => (8, 10, 1, true), 1 => (5, 8, 2, true), _ => (3, 5, 3, false) };
         foreach (var outline in Outlines)
             Wing(shape, outline, step, middle);
 
-        Sphere(shape, rings, segments);
-        if (lod < 2)
+        // With the magic effect as her centre, only a tiny seed of light stays under it.
+        Sphere(shape, rings, segments, glow ? BodyRadius * 0.45f : BodyRadius);
+        if (lod < 2 && !glow)
         {
             // The cross-shaped sparkle of the 2D fairy, also seen from the side.
             var half = Sprite * 0.2f;
@@ -303,7 +304,7 @@ public static class FairyModel
         }
     }
 
-    private static void Sphere(Shape shape, int rings, int segments)
+    private static void Sphere(Shape shape, int rings, int segments, float radius)
     {
         var start = shape.Points.Count;
         for (var r = 0; r <= rings; r++)
@@ -313,7 +314,7 @@ public static class FairyModel
             {
                 var lon = MathF.Tau * s / segments;
                 var n = new Vector3(MathF.Sin(lat) * MathF.Cos(lon), MathF.Cos(lat), MathF.Sin(lat) * MathF.Sin(lon));
-                shape.Points.Add(new Point { Position = Centre + n * BodyRadius, Normal = n, Uv = Atlas(896f, 384f) });
+                shape.Points.Add(new Point { Position = Centre + n * radius, Normal = n, Uv = Atlas(896f, 384f) });
             }
         }
 
@@ -465,6 +466,41 @@ public static class FairyModel
             BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(info + 40 * i + 34), source);
         return data;
     }
+
+    /// <summary>
+    /// The sparrow's shoulder animation made to fly: its own timing and events, with the movement of the flying
+    /// animation (the first one in that file) instead of the pecking.
+    /// </summary>
+    public static byte[]? FlyInstead(byte[] perch, byte[] flight)
+    {
+        if (perch.Length < 26 || flight.Length < 26 || U32(perch, 0) != 0x20706170 || U32(flight, 0) != 0x20706170)
+            return null;
+
+        int count = U16(perch, 8), flights = U16(flight, 8);
+        int info = (int)U32(perch, 14), havok = (int)U32(perch, 18), footer = (int)U32(perch, 22);
+        int flightInfo = (int)U32(flight, 14), from = (int)U32(flight, 18), to = (int)U32(flight, 22);
+        if (count == 0 || flights == 0 || info + 40 * count > havok || havok > footer || footer > perch.Length
+            || from >= to || to > flight.Length || flightInfo + 40 > from)
+            return null;
+
+        var newFooter = havok + (to - from + 3) / 4 * 4;
+        var data = new byte[newFooter + perch.Length - footer];
+        perch.AsSpan(0, havok).CopyTo(data);
+        flight.AsSpan(from, to - from).CopyTo(data.AsSpan(havok));
+        perch.AsSpan(footer).CopyTo(data.AsSpan(newFooter));
+        BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(22), (uint)newFooter);
+        var index = U16(flight, flightInfo + 34);
+        for (var i = 0; i < count; i++)
+            BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(info + 40 * i + 34), index);
+        return data;
+    }
+
+    /// <summary>The animations the minion plays while it rests on your shoulder.</summary>
+    public static readonly string[] PerchPaths =
+    {
+        Root + "animation/a0001/bt_common/idle_sp/normal_idle_sp_1.pap",
+        Root + "animation/a0001/bt_common/idle_sp/normal_idle_sp_2.pap",
+    };
 
     // ------------------------------------------------------------------ bytes
 

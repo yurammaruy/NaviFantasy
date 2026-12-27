@@ -25,6 +25,8 @@ public sealed unsafe class RemoteFairies : IDisposable
         public string Player = string.Empty; // "First L."
         public uint ChocoboId; // the chocobo we hid for this player (0 = none)
         public int MinionIndex = -1; // the minion we hid for this player (-1 = none)
+        public readonly MinionFlight Flight = new();
+        public int FlyingIndex = -1; // their minion, drawn flying (-1 = none)
         public int PlateIndex = -1;  // their Road Sparrow, if it stands for the fairy
         public string PlateName = string.Empty;
     }
@@ -159,6 +161,19 @@ public sealed unsafe class RemoteFairies : IDisposable
             }
 
             var minion = remote.Look.Minion && remote.Look.Owner.Length > 0 ? actions.SparrowOf(player) : null;
+            // Their sparrow is the fairy: she flies as quickly as yours.
+            if (minion != null && chocobo == null)
+            {
+                var offset = remote.Flight.Offset(player.Position, player.Rotation, minion.Position,
+                    ChocoboSkin.Perched(minion), (float)f.UpdateDelta.TotalSeconds);
+                ((GameObject*)minion.Address)->SetDrawOffset(offset.X, offset.Y, offset.Z);
+                remote.FlyingIndex = minion.ObjectIndex;
+            }
+            else
+            {
+                Land(remote);
+            }
+
             // Their model is the fairy already. It is only hidden while their chocobo is one.
             var hide = minion != null && chocobo != null;
             if (remote.MinionIndex >= 0 && (!hide || remote.MinionIndex != minion!.ObjectIndex))
@@ -301,6 +316,19 @@ public sealed unsafe class RemoteFairies : IDisposable
 
         Show(remote);
         ShowMinion(remote);
+        Land(remote);
+    }
+
+    /// <summary>Draws their minion where the game has it again.</summary>
+    private void Land(Remote remote)
+    {
+        if (remote.FlyingIndex < 0)
+            return;
+
+        var minion = objectTable[remote.FlyingIndex];
+        if (minion != null && (byte)minion.ObjectKind == 9) // still a minion
+            ((GameObject*)minion.Address)->SetDrawOffset(0f, 0f, 0f);
+        remote.FlyingIndex = -1;
     }
 
     private void Clear()

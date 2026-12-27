@@ -20,7 +20,7 @@ public sealed class FairyRenderer
     private const int Columns = 4;
     private const int Rows = 2;
     private const int FrameCount = 8;
-    private const float FlapFps = 36f;       // 8 frames -> 4.5 beats per second, as the 3D model
+    private const float FlapFps = 52f;       // 8 frames -> 6.5 beats per second, as the 3D model
     private const float BaseSize = 160f;     // pixels at scale 1
     private const float SparrowSprite = 0.30f; // side of the sprite in the world: the wings span the sparrow's
     private const float ShoulderHeight = 1.45f;    // world units (yalms) above the feet: where her "home" is

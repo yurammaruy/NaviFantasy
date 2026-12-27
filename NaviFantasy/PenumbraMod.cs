@@ -532,14 +532,32 @@ public sealed class PenumbraMod
         }
     }
 
-    /// <summary>The fairy that replaces the Road Sparrow, built from the game's own files.</summary>
-    private void WriteModel(string folder, Dictionary<string, string> files)
+    /// <summary>Tells the game that the sparrow's model carries a magic effect (number 1), as the Minobi's does.</summary>
+    private static object GlowEntry() => new
+    {
+        Type = "Imc",
+        Manipulation = new
+        {
+            Entry = new { MaterialId = 1, DecalId = 0, VfxId = 1, MaterialAnimationId = 0, AttributeMask = 1023, SoundId = 0 },
+            PrimaryId = 8217,
+            SecondaryId = 1,
+            Variant = 1,
+            ObjectType = "Monster",
+            EquipSlot = "Unknown",
+            BodySlot = "Unknown",
+        },
+    };
+
+    /// <summary>
+    /// The fairy that replaces the Road Sparrow, built from the game's own files. True if she has the magic effect.
+    /// </summary>
+    private bool WriteModel(string folder, Dictionary<string, string> files)
     {
         modelFailed = false;
         foreach (var old in Directory.GetFiles(folder, "navim*"))
             File.Delete(old);
         if (!WantsModel)
-            return;
+            return false;
 
         try
         {
@@ -553,9 +571,13 @@ public sealed class PenumbraMod
             var textures = FairyModel.BuildTextures(File.ReadAllBytes(atlas), tint);
             byte[]? Game(string path) => dataManager.GetFile(path)?.Data;
 
+            var glow = Game(MinobiGlow.SourcePath) is { } effect
+                ? MinobiGlow.Build(effect, new System.Numerics.Vector3(color.X, color.Y, color.Z))
+                : null;
+
             var parts = new List<(string Path, byte[]? Data)>
             {
-                (FairyModel.ModelPath, Game(FairyModel.ModelPath) is { } model ? FairyModel.BuildModel(model, 1f) : null),
+                (FairyModel.ModelPath, Game(FairyModel.ModelPath) is { } model ? FairyModel.BuildModel(model, 1f, glow != null) : null),
                 (FairyModel.MaterialPath, Game(FairyModel.MaterialPath) is { } material
                     ? FairyModel.BuildMaterial(material, new System.Numerics.Vector3(color.X, color.Y, color.Z))
                     : null),
@@ -581,11 +603,24 @@ public sealed class PenumbraMod
                     parts.Add((path, beaten));
             }
 
+            if (glow != null)
+                parts.Add((MinobiGlow.TargetPath, glow));
+
+            // On your shoulder she keeps flying, the wings at half speed.
+            var slow = skeleton != null && Game(FairyModel.AnimationPath) is { } flying
+                ? WingMotion.Apply(flying, skeleton, 0.5f)
+                : null;
+            foreach (var path in FairyModel.PerchPaths)
+            {
+                if (slow != null && Game(path) is { } perch && FairyModel.FlyInstead(perch, slow) is { } hovering)
+                    parts.Add((path, hovering));
+            }
+
             // All or nothing: half a model would look broken.
             if (parts.Any(part => part.Data == null))
             {
                 modelFailed = true;
-                return;
+                return false;
             }
 
             foreach (var (path, data) in parts)
@@ -595,10 +630,13 @@ public sealed class PenumbraMod
                 File.WriteAllBytes(Path.Combine(folder, name), data!);
                 files[path] = name;
             }
+
+            return glow != null;
         }
         catch (Exception)
         {
             modelFailed = true;
+            return false;
         }
     }
 
@@ -610,7 +648,8 @@ public sealed class PenumbraMod
         var resources = Resources(objectIndex);
         var modded = resources?.Keys.Where(Path.IsPathRooted).Select(p => Path.GetFileName(p)).ToList();
         var movements = string.Join(", ", FairyModel.MovementPaths.Where(p => dataManager.FileExists(p)).Select(p => Path.GetFileName(p)));
-        return $"model files in the mod: {built}, movement animations: {(movements.Length > 0 ? movements : "none")}, loaded from mods: "
+        var perch = FairyModel.PerchPaths.Count(p => dataManager.FileExists(p));
+        return $"shoulder files: {perch}, glow effect: {dataManager.FileExists(MinobiGlow.SourcePath)}, model files in the mod: {built}, movement animations: {(movements.Length > 0 ? movements : "none")}, loaded from mods: "
                + (modded == null ? "no answer" : modded.Count == 0 ? "none" : string.Join(", ", modded));
     }
 
@@ -635,14 +674,17 @@ public sealed class PenumbraMod
         File.WriteAllBytes(Path.Combine(folder, name), tagged);
 
         var files = new Dictionary<string, string> { [gamePath] = name };
-        WriteModel(folder, files);
+        var manipulations = WriteModel(folder, files) ? new[] { GlowEntry() } : Array.Empty<object>();
 
         if (NewFormat(folder) is { } converted)
         {
             var list = new JsonObject();
             foreach (var (game, local) in files)
                 list[game] = local;
-            converted["DefaultData"] = new JsonObject { ["Files"] = list };
+            var data = new JsonObject { ["Files"] = list };
+            if (manipulations.Length > 0)
+                data["Manipulations"] = JsonSerializer.SerializeToNode(manipulations);
+            converted["DefaultData"] = data;
             File.WriteAllText(Path.Combine(folder, "meta.json"), converted.ToJsonString());
             return true;
         }
@@ -653,7 +695,7 @@ public sealed class PenumbraMod
             ["Priority"] = 0,
             ["Files"] = files,
             ["FileSwaps"] = new Dictionary<string, string>(),
-            ["Manipulations"] = Array.Empty<object>(),
+            ["Manipulations"] = manipulations,
         };
         File.WriteAllText(Path.Combine(folder, "default_mod.json"), JsonSerializer.Serialize(mod));
         return true;

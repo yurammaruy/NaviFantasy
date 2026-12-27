@@ -230,7 +230,8 @@ public sealed unsafe class ChocoboSkin : IDisposable
         minionIndex = minion?.ObjectIndex ?? -1;
         if (minion != null)
             WatchPerch(minion);
-        MinionPosition = config.MinionAsNavi && minion != null && fairyVisible && !chocoboReplaced ? minion.Position : null;
+        var drawnAt = FlyMinion(me, minion, config.MinionAsNavi && fairyVisible && !chocoboReplaced && Settled);
+        MinionPosition = config.MinionAsNavi && minion != null && fairyVisible && !chocoboReplaced ? drawnAt : null;
 
         // The minion is only hidden while your chocobo is the fairy: there is just one (and they share the model).
         var hide = minion != null && chocoboReplaced && ModelShown;
@@ -375,6 +376,7 @@ public sealed unsafe class ChocoboSkin : IDisposable
         if (checkedMinion != minion.ObjectIndex)
         {
             checkedMinion = minion.ObjectIndex;
+            minionWearsFairy = false;
             minionTries = 0;
             nextMinionCheck = default;
         }
@@ -383,11 +385,43 @@ public sealed unsafe class ChocoboSkin : IDisposable
             return;
 
         nextMinionCheck = DateTime.UtcNow + Retry;
-        if (ShowsFairy(minion.ObjectIndex))
+        minionWearsFairy = ShowsFairy(minion.ObjectIndex);
+        if (minionWearsFairy)
             minionTries = 0;
         else if (minionTries++ < MaxTries)
             RedrawModel(minion.ObjectIndex);
     }
+
+    private readonly MinionFlight flight = new();
+    private bool minionWearsFairy; // your sparrow is confirmed as the fairy
+    private int flyingIndex = -1;  // the minion this plugin is drawing somewhere else
+
+    /// <summary>Makes your fairy minion fly quickly beside you. Returns where she is drawn.</summary>
+    private Vector3 FlyMinion(IGameObject? owner, IGameObject? minion, bool fly)
+    {
+        if (flyingIndex >= 0 && (!fly || minion == null || minion.ObjectIndex != flyingIndex || !minionWearsFairy))
+        {
+            var old = objectTable[flyingIndex];
+            if (old != null && (byte)old.ObjectKind == MinionKind)
+                Native(old)->SetDrawOffset(0f, 0f, 0f);
+            flyingIndex = -1;
+        }
+
+        if (minion == null || owner == null)
+            return default;
+        if (!fly || !minionWearsFairy)
+            return minion.Position;
+
+        var offset = flight.Offset(owner.Position, owner.Rotation, minion.Position, Perched(minion),
+            (float)framework.UpdateDelta.TotalSeconds);
+        Native(minion)->SetDrawOffset(offset.X, offset.Y, offset.Z);
+        flyingIndex = minion.ObjectIndex;
+        return minion.Position + offset;
+    }
+
+    /// <summary>True while that minion rests on its owner's shoulder.</summary>
+    public static bool Perched(IGameObject minion)
+        => ((NativeCompanion*)minion.Address)->BehaviorState == CompanionBehaviorState.Place;
 
     private void WatchPerch(IGameObject minion)
     {
@@ -481,6 +515,7 @@ public sealed unsafe class ChocoboSkin : IDisposable
         {
             Restore();
             RestoreMinion();
+            FlyMinion(null, null, false);
         }).Wait(1000); // give the chocobo and the minion back when the plugin is turned off
     }
 }
