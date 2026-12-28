@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Numerics;
 using System.Collections.Generic;
 using Dalamud.Bindings.ImGui;
@@ -288,17 +289,25 @@ public sealed class ConfigWindow : Window
 
         if (ImGui.Button($"{Loc.Get("pen_create")}##pencreate"))
         {
-            Dialogs.OpenFolderDialog(Loc.Get("pen_pick"), (ok, folder) =>
+            void CreateIn(string folder) => OnFramework(() =>
             {
-                if (!ok)
-                    return;
+                penumbraStatus = Penumbra.Create(folder);
+                save();
+            });
 
-                OnFramework(() =>
+            // Penumbra only reads its own mod folder, so there is nothing to choose: ask it where that is.
+            if (Penumbra.RootDirectory() is { } root && Directory.Exists(root))
+            {
+                CreateIn(root);
+            }
+            else
+            {
+                Dialogs.OpenFolderDialog(Loc.Get("pen_pick"), (ok, folder) =>
                 {
-                    penumbraStatus = Penumbra.Create(folder);
-                    save();
+                    if (ok)
+                        CreateIn(folder);
                 });
-            }, Penumbra.RootDirectory());
+            }
         }
 
         ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + 420f);
