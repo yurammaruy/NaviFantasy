@@ -470,6 +470,22 @@ public static class Loc
             "Changement appliqué, mais le modèle de la mascotte n'a pas pu être créé.",
         },
         ["pen_collect"] = new[] { "Coletar alvo", "Collect target", "対象を収集", "Ziel erfassen", "Collecter la cible" },
+        ["cfg_watcher"] = new[]
+        {
+            "Voar até quem olhar para você",
+            "Fly to whoever is looking at you",
+            "自分を見ている人のところへ飛ぶ",
+            "Zu jedem fliegen, der dich ansieht",
+            "Voler vers qui vous regarde",
+        },
+        ["cfg_watcher_note"] = new[]
+        {
+            "Quando um jogador marca você como alvo, a fada vai até ele e volta quando ele desmarcar.",
+            "When a player targets you, the fairy flies to them and returns when they stop.",
+            "プレイヤーがあなたをターゲットすると妖精がそばへ行き、解除すると戻ります。",
+            "Wenn ein Spieler dich anvisiert, fliegt die Fee zu ihm und kehrt danach zurück.",
+            "Quand un joueur vous cible, la fée vole vers lui et revient ensuite.",
+        },
         ["cfg_size"] = new[] { "Tamanho", "Size", "サイズ", "Größe", "Taille" },
         ["cfg_hp"] = new[]
         {

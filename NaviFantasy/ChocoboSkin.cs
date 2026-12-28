@@ -392,6 +392,63 @@ public sealed unsafe class ChocoboSkin : IDisposable
             RedrawModel(minion.ObjectIndex);
     }
 
+    private const float WatcherRange = 20f; // yalms
+    private static readonly TimeSpan Notice = TimeSpan.FromSeconds(0.5); // looking this long calls her
+    private static readonly TimeSpan Forget = TimeSpan.FromSeconds(1.5); // looking away this long sends her back
+
+    private ulong watcherId, candidateId;
+    private DateTime watcherSeen, candidateSince;
+
+    /// <summary>
+    /// The player she is visiting because they are looking at you (they have you targeted), or null. Only with that
+    /// option on.
+    /// </summary>
+    private IGameObject? Watcher(IGameObject me)
+    {
+        if (!config.FlyToWatcher)
+        {
+            watcherId = candidateId = 0;
+            return null;
+        }
+
+        var looking = objectTable.OfType<IPlayerCharacter>()
+            .Where(p => p.EntityId != me.EntityId && p.TargetObjectId == me.GameObjectId
+                        && Vector3.Distance(p.Position, me.Position) <= WatcherRange)
+            .OrderBy(p => Vector3.Distance(p.Position, me.Position))
+            .ToList();
+        var now = DateTime.UtcNow;
+
+        // She stays with the same one while they keep looking (a quick glance away does not count).
+        if (watcherId != 0)
+        {
+            if (looking.FirstOrDefault(p => p.GameObjectId == watcherId) is { } still)
+            {
+                watcherSeen = now;
+                return still;
+            }
+
+            var gone = objectTable.SearchById(watcherId);
+            if (gone != null && now - watcherSeen < Forget && Vector3.Distance(gone.Position, me.Position) <= WatcherRange)
+                return gone;
+            watcherId = 0;
+        }
+
+        var next = looking.FirstOrDefault();
+        if (next == null || next.GameObjectId != candidateId)
+        {
+            candidateId = next?.GameObjectId ?? 0;
+            candidateSince = now;
+            return null;
+        }
+
+        if (now - candidateSince < Notice)
+            return null;
+
+        watcherId = candidateId;
+        watcherSeen = now;
+        return next;
+    }
+
     private readonly MinionFlight flight = new();
     private bool minionWearsFairy; // your sparrow is confirmed as the fairy
     private int flyingIndex = -1;  // the minion this plugin is drawing somewhere else
@@ -412,7 +469,7 @@ public sealed unsafe class ChocoboSkin : IDisposable
         if (!fly || !minionWearsFairy)
             return minion.Position;
 
-        var at = PlaceMinion(minion, flight, owner, (float)framework.UpdateDelta.TotalSeconds);
+        var at = PlaceMinion(minion, flight, Watcher(owner) ?? owner, owner, (float)framework.UpdateDelta.TotalSeconds);
         flyingIndex = minion.ObjectIndex;
         return at;
     }
@@ -422,13 +479,14 @@ public sealed unsafe class ChocoboSkin : IDisposable
     /// there, so its ground ring and name stay with her; only the height is added when drawing, as the game keeps
     /// minions on the ground.
     /// </summary>
-    public static Vector3 PlaceMinion(IGameObject minion, MinionFlight flight, IGameObject owner, float dt)
+    public static Vector3 PlaceMinion(IGameObject minion, MinionFlight flight, IGameObject around, IGameObject owner,
+        float dt)
     {
         var ground = minion.Position;
-        var at = flight.Position(owner.Position, dt);
+        var at = flight.Position(around.Position, owner.Position, dt);
         var native = Native(minion);
         native->SetPosition(at.X, ground.Y, at.Z);
-        native->SetRotation(owner.Rotation);
+        native->SetRotation(around.Rotation);
         native->SetDrawOffset(0f, at.Y - ground.Y, 0f);
         return at;
     }

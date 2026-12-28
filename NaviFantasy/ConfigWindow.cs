@@ -137,6 +137,11 @@ public sealed class ConfigWindow : Window
 
         if (config.MinionAsNavi)
         {
+            Toggle("cfg_watcher", config.FlyToWatcher, v => config.FlyToWatcher = v, "watcher");
+            ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + 420f);
+            ImGui.TextDisabled(Loc.Get("cfg_watcher_note"));
+            ImGui.PopTextWrapPos();
+
             var original = Loc.Get("cfg_anim_original");
             string[] choices = { original, "1", "2", "3" };
             ImGui.SetNextItemWidth(260f);

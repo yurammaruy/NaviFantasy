@@ -4,54 +4,75 @@ using System.Numerics;
 namespace NaviFantasy;
 
 /// <summary>
-/// How the fairy flies when she is the minion: she circles you, keeping clear of your body. The game walks the sparrow
-/// slowly behind you; this decides where she is drawn instead.
+/// How the fairy flies when she is the minion: a quick dash to a random spot around someone, a short pause there, then
+/// another, never through their body. The game walks the sparrow slowly behind you; this decides where she is drawn
+/// instead.
 /// </summary>
 public sealed class MinionFlight
 {
-    private const float Height = 1.35f;      // above your feet
-    private const float Radius = 0.80f;      // usual distance from the middle of your body
-    private const float Clearance = 0.65f;   // never closer than this, so she does not go through you
-    private const float Sway = 0.12f;        // how much that distance varies
-    private const float TurnSpeed = 1.9f;    // radians per second: about one turn every 3 seconds
+    private const float Nearest = 0.70f;     // closest and farthest spots, from the middle of the body
+    private const float Farthest = 1.20f;
+    private const float Lowest = 0.85f;      // lowest and highest spots, above the feet
+    private const float Highest = 1.95f;
+    private const float Clearance = 0.65f;   // never closer than this, so she does not go through anyone
+    private const float Impulse = 11f;       // how hard each dash starts
+    private const float LongestPause = 0.9f; // seconds hovering between dashes
     private const float Follow = 12f;        // how fast she keeps up when you move (higher = snappier)
+    private const float TravelSpeed = 12f;   // yalms a second at most, going to someone else and back
 
     private Vector3 centre;
-    private float angle, speed = TurnSpeed, wanted = TurnSpeed, time, nextChange;
+    private float angle, radius = 0.9f, height = 1.4f;
+    private float nextAngle, nextRadius = 0.9f, nextHeight = 1.4f;
+    private float time, nextDash;
     private bool started;
 
-    /// <summary>Where to draw her. Call once every frame.</summary>
-    public Vector3 Position(Vector3 owner, float dt)
+    /// <summary>
+    /// Where to draw her, around <paramref name="around"/> and keeping clear of <paramref name="alsoAvoid"/> too.
+    /// Call once every frame.
+    /// </summary>
+    public Vector3 Position(Vector3 around, Vector3 alsoAvoid, float dt)
     {
+        var rnd = Random.Shared;
         time += dt;
-        if (time >= nextChange) // now quicker, now slower, so it does not look like a clock
+        if (time >= nextDash)
         {
-            nextChange = time + 0.6f + Random.Shared.NextSingle() * 1.2f;
-            wanted = TurnSpeed * (0.6f + Random.Shared.NextSingle() * 0.9f);
+            nextDash = time + 0.35f + rnd.NextSingle() * LongestPause;
+            var turn = 0.6f + rnd.NextSingle() * 1.7f; // to either side, not always the same way round
+            nextAngle = angle + (rnd.Next(2) == 0 ? -turn : turn);
+            nextRadius = Nearest + rnd.NextSingle() * (Farthest - Nearest);
+            nextHeight = Lowest + rnd.NextSingle() * (Highest - Lowest);
         }
 
-        speed += (wanted - speed) * MathF.Min(1f, dt * 4f);
-        angle = (angle + speed * dt) % MathF.Tau;
+        // Fast at first, then settling: the dash and the pause.
+        var step = MathF.Min(1f, dt * Impulse);
+        angle += (nextAngle - angle) * step;
+        radius += (nextRadius - radius) * step;
+        height += (nextHeight - height) * step;
 
-        if (!started || Vector3.Distance(owner, centre) > 15f)
-            centre = owner;
+        if (!started || Vector3.Distance(around, centre) > 40f)
+            centre = around;
         started = true;
-        centre = Vector3.Lerp(centre, owner, MathF.Min(1f, dt * Follow));
+        var move = (around - centre) * MathF.Min(1f, dt * Follow);
+        if (move.Length() > TravelSpeed * dt)
+            move = Vector3.Normalize(move) * TravelSpeed * dt;
+        centre += move;
 
-        var radius = Radius + MathF.Sin(time * 2.3f) * Sway;
-        var position = centre + new Vector3(MathF.Sin(angle) * radius,
-            Height + MathF.Sin(time * 3.7f) * 0.14f + MathF.Sin(time * 1.3f) * 0.08f, MathF.Cos(angle) * radius);
+        var position = centre + new Vector3(MathF.Sin(angle) * radius, height + MathF.Sin(time * 6f) * 0.03f,
+            MathF.Cos(angle) * radius);
 
-        // While you run she trails a little: push her back out if that would put her inside you.
-        var away = new Vector2(position.X - owner.X, position.Z - owner.Z);
+        // While someone runs, or on her way elsewhere, she could cross a body: push her back out.
+        position = KeepClear(position, around);
+        return KeepClear(position, alsoAvoid);
+    }
+
+    private Vector3 KeepClear(Vector3 position, Vector3 body)
+    {
+        var away = new Vector2(position.X - body.X, position.Z - body.Z);
         var distance = away.Length();
-        if (distance < Clearance)
-        {
-            away = distance > 0.01f ? away / distance : new Vector2(MathF.Sin(angle), MathF.Cos(angle));
-            position.X = owner.X + away.X * Clearance;
-            position.Z = owner.Z + away.Y * Clearance;
-        }
+        if (distance >= Clearance)
+            return position;
 
-        return position;
+        away = distance > 0.01f ? away / distance : new Vector2(MathF.Sin(angle), MathF.Cos(angle));
+        return new Vector3(body.X + away.X * Clearance, position.Y, body.Z + away.Y * Clearance);
     }
 }

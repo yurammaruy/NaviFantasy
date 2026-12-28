@@ -164,7 +164,7 @@ public sealed unsafe class RemoteFairies : IDisposable
             // Their sparrow is the fairy: she flies as quickly as yours.
             if (minion != null && chocobo == null)
             {
-                ChocoboSkin.PlaceMinion(minion, remote.Flight, player, (float)f.UpdateDelta.TotalSeconds);
+                ChocoboSkin.PlaceMinion(minion, remote.Flight, player, player, (float)f.UpdateDelta.TotalSeconds);
                 remote.FlyingIndex = minion.ObjectIndex;
             }
             else
