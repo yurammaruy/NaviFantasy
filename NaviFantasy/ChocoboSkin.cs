@@ -424,25 +424,14 @@ public sealed unsafe class ChocoboSkin : IDisposable
     /// </summary>
     public static Vector3 PlaceMinion(IGameObject minion, MinionFlight flight, IGameObject owner, float dt)
     {
-        var perched = Perched(minion);
         var ground = minion.Position;
-        var at = ground + flight.Offset(owner.Position, owner.Rotation, ground, perched, dt);
+        var at = flight.Position(owner.Position, dt);
         var native = Native(minion);
-        if (perched) // the game has her on the shoulder: leave her there
-        {
-            native->SetDrawOffset(0f, 0f, 0f);
-            return ground;
-        }
-
         native->SetPosition(at.X, ground.Y, at.Z);
         native->SetRotation(owner.Rotation);
         native->SetDrawOffset(0f, at.Y - ground.Y, 0f);
         return at;
     }
-
-    /// <summary>True while that minion rests on its owner's shoulder.</summary>
-    public static bool Perched(IGameObject minion)
-        => ((NativeCompanion*)minion.Address)->BehaviorState == CompanionBehaviorState.Place;
 
     private void WatchPerch(IGameObject minion)
     {
