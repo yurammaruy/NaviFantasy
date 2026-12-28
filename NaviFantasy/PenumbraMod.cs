@@ -222,11 +222,28 @@ public sealed class PenumbraMod
                 return ("pen_nopenumbra", string.Empty);
 
             var folder = Path.Combine(chosen, ModName);
-            var gamePath = CurrentGamePath(folder) ?? FreeGamePath(resources);
+            var gamePath = CurrentGamePath(folder);
+            string? moddedSource = null;
+            var chosenNow = gamePath == null;
+            if (chosenNow)
+            {
+                gamePath = FreeGamePath(resources);
+                // Face and hair all replaced by other mods: take a copy of one of those, so it keeps its look.
+                if (gamePath == null && ModdedMaterial(resources) is { } modded)
+                    (gamePath, moddedSource) = modded;
+            }
+
             if (gamePath == null)
                 return ("pen_nofile", string.Empty);
 
             Directory.CreateDirectory(folder);
+            if (chosenNow)
+            {
+                File.Delete(Path.Combine(folder, SourceFile));
+                if (moddedSource != null)
+                    File.Copy(moddedSource, Path.Combine(folder, SourceFile));
+            }
+
             var meta = new Dictionary<string, object>
             {
                 ["FileVersion"] = 3,
@@ -379,6 +396,21 @@ public sealed class PenumbraMod
         return report.ToString();
     }
 
+    /// <summary>
+    /// With a copied material, this mod and the one it was copied from replace the same file: ours has to win.
+    /// </summary>
+    private void OutrankOtherMods()
+    {
+        if (!File.Exists(Path.Combine(Clean(config.PenumbraModPath), SourceFile)))
+            return;
+
+        var collection = pluginInterface
+            .GetIpcSubscriber<int, (bool, bool, (Guid Id, string Name))>("Penumbra.GetCollectionForObject.V5")
+            .InvokeFunc(0);
+        pluginInterface.GetIpcSubscriber<Guid, string, string, int, int>("Penumbra.TrySetModPriority.V5")
+            .InvokeFunc(collection.Item3.Id, ModName, ModName, 99);
+    }
+
     /// <summary>Makes Penumbra add or reload the mod and redraws your character.</summary>
     private bool Register()
     {
@@ -386,6 +418,7 @@ public sealed class PenumbraMod
         {
             pluginInterface.GetIpcSubscriber<string, int>("Penumbra.AddMod.V5").InvokeFunc(ModName);
             var reload = pluginInterface.GetIpcSubscriber<string, string, int>("Penumbra.ReloadMod.V5").InvokeFunc(ModName, ModName);
+            OutrankOtherMods();
             var redraw = pluginInterface.GetIpcSubscriber<int, int, object>("Penumbra.RedrawObject.V5");
             redraw.InvokeAction(0, 0);
             redraw.InvokeAction(1, 0); // your minion, if one is out
@@ -448,6 +481,23 @@ public sealed class PenumbraMod
         }
     }
 
+    private const string SourceFile = "source_material.bin";
+
+    /// <summary>A face or hair material that another mod replaces: its game path and the file on disk.</summary>
+    private static (string GamePath, string File)? ModdedMaterial(Dictionary<string, HashSet<string>> resources)
+    {
+        var modded = resources
+            .Where(r => Path.IsPathRooted(r.Key) && File.Exists(r.Key)
+                        && !r.Key.Replace('\\', '/').Contains($"/{ModName}/", StringComparison.OrdinalIgnoreCase))
+            .SelectMany(r => r.Value.Select(game => (GamePath: game, File: r.Key)))
+            .Where(m => m.GamePath.EndsWith(".mtrl", StringComparison.OrdinalIgnoreCase)
+                        && m.GamePath.StartsWith("chara/human/", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(m => m.GamePath.Contains("/obj/face/") ? (m.GamePath.Contains("_iri") ? 0 : 1)
+                : m.GamePath.Contains("/obj/hair/") ? 2 : 3)
+            .ToList();
+        return modded.Count > 0 ? modded[0] : null;
+    }
+
     /// <summary>A material of the face (or hair) that no other mod replaces: loaded as long as the character is visible.</summary>
     private static string? FreeGamePath(Dictionary<string, HashSet<string>> resources)
     {
@@ -457,7 +507,8 @@ public sealed class PenumbraMod
             .ToList();
         return vanilla.FirstOrDefault(p => p.Contains("/obj/face/") && p.Contains("_iri"))
                ?? vanilla.FirstOrDefault(p => p.Contains("/obj/face/"))
-               ?? vanilla.FirstOrDefault(p => p.Contains("/obj/hair/"));
+               ?? vanilla.FirstOrDefault(p => p.Contains("/obj/hair/"))
+               ?? vanilla.FirstOrDefault(); // ears, tail or body: also always there
     }
 
     private const string ModelPrefix = "navim7_"; // a new number makes older models be rebuilt
@@ -655,7 +706,8 @@ public sealed class PenumbraMod
 
     private bool Write(string folder, string gamePath)
     {
-        var original = dataManager.GetFile(gamePath)?.Data;
+        var source = Path.Combine(folder, SourceFile); // only there if another mod's material was copied
+        var original = File.Exists(source) ? File.ReadAllBytes(source) : dataManager.GetFile(gamePath)?.Data;
         if (original == null)
             return false;
 
