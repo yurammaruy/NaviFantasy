@@ -101,10 +101,12 @@ public sealed class Plugin : IDalamudPlugin
         engine = new AlertEngine(configuration, objectTable, partyList, dataManager, condition, facts, clientState, dailies, mailWatcher, radar, tips, memory);
         hud = new HudLocator(gameGui);
         chocobo = new ChocoboSkin(configuration, buddyList, objectTable, clientState, condition, gameGui, framework, interop, log);
-        var sparrowRow = dataManager.GetExcelSheet<Lumina.Excel.Sheets.Companion>(Dalamud.Game.ClientLanguage.English)
-            .FirstOrDefault(r => r.Singular.ExtractText().Equals("road sparrow", StringComparison.OrdinalIgnoreCase));
-        chocobo.SparrowId = sparrowRow.RowId;
-        chocobo.SparrowModel = sparrowRow.RowId == 0 ? 0 : (int)sparrowRow.Model.RowId;
+        // By number, not by name: looking it up by its English name found nothing on some players' games.
+        const uint RoadSparrow = 247;  // the minion
+        const int SparrowLook = 1789;  // and the model it wears
+        chocobo.SparrowId = RoadSparrow;
+        chocobo.SparrowModel = dataManager.GetExcelSheet<Lumina.Excel.Sheets.Companion>().TryGetRow(RoadSparrow, out var sparrow)
+                               && sparrow.Model.RowId != 0 ? (int)sparrow.Model.RowId : SparrowLook;
         combatVoice = new CombatVoice(configuration, objectTable, dataManager, condition, chocobo, radar);
         companionHud = new CompanionHud(assets, textureProvider, gameGui, addonLifecycle, framework, chocobo);
         this.namePlateGui = namePlateGui;
