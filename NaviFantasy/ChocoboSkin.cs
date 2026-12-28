@@ -412,11 +412,32 @@ public sealed unsafe class ChocoboSkin : IDisposable
         if (!fly || !minionWearsFairy)
             return minion.Position;
 
-        var offset = flight.Offset(owner.Position, owner.Rotation, minion.Position, Perched(minion),
-            (float)framework.UpdateDelta.TotalSeconds);
-        Native(minion)->SetDrawOffset(offset.X, offset.Y, offset.Z);
+        var at = PlaceMinion(minion, flight, owner, (float)framework.UpdateDelta.TotalSeconds);
         flyingIndex = minion.ObjectIndex;
-        return minion.Position + offset;
+        return at;
+    }
+
+    /// <summary>
+    /// Moves a fairy minion (on this screen: minions are only scenery) to where she flies. The minion itself goes
+    /// there, so its ground ring and name stay with her; only the height is added when drawing, as the game keeps
+    /// minions on the ground.
+    /// </summary>
+    public static Vector3 PlaceMinion(IGameObject minion, MinionFlight flight, IGameObject owner, float dt)
+    {
+        var perched = Perched(minion);
+        var ground = minion.Position;
+        var at = ground + flight.Offset(owner.Position, owner.Rotation, ground, perched, dt);
+        var native = Native(minion);
+        if (perched) // the game has her on the shoulder: leave her there
+        {
+            native->SetDrawOffset(0f, 0f, 0f);
+            return ground;
+        }
+
+        native->SetPosition(at.X, ground.Y, at.Z);
+        native->SetRotation(owner.Rotation);
+        native->SetDrawOffset(0f, at.Y - ground.Y, 0f);
+        return at;
     }
 
     /// <summary>True while that minion rests on its owner's shoulder.</summary>

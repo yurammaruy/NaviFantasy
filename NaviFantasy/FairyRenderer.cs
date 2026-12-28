@@ -107,7 +107,7 @@ public sealed class FairyRenderer
     public Vector3 ModelOffset { get; private set; }
 
     private const float ModelLift = 1.0f;     // yalms above the ground, as the chocobo
-    private const float ModelCentre = 0.078f; // the orb, above the model's feet
+    private const float ModelCentre = 0.06f;  // the orb, above the model's feet
 
     private Vector3 dart, dartTarget;
     private float dartUntil;

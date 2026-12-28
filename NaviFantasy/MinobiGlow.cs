@@ -16,9 +16,9 @@ public static class MinobiGlow
 
     // ------------------------------------------------------------------ tune the look here
 
-    private const float Size = 0.2f;       // the whole effect, compared with the Minobi's
-    private const float LightReach = 0.3f; // how far its light falls on the ground and on you
-    private const float LightPower = 0.6f; // and how strong it is
+    private const float Size = 0.7f;       // the whole effect, compared with the Minobi's
+    private const float LightReach = 0.5f; // how far its light falls on the ground and on you
+    private const float LightPower = 1f;   // and how strong it is
 
     /// <summary>The effect painted with this colour, or null if the file is not what was expected.</summary>
     public static byte[]? Build(byte[] original, Vector3 color)

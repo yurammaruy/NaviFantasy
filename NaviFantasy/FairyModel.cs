@@ -38,8 +38,10 @@ public static class FairyModel
     /// <summary>How many animations the sparrow has: any of them can be used all the time.</summary>
     public const int Animations = 3;
 
-    private static readonly Vector3 Centre = new(0f, 0.078f, 0.004f); // of the glowing body
+    // Of the glowing body: exactly the sparrow's "n_hara" point, where the game hangs the magic effect.
+    private static readonly Vector3 Centre = new(0f, 0.06f, 0f);
     private const float BodyRadius = 0.020f;
+    private const float LitBodyRadius = 0.030f; // inside the magic effect: the wings come out of it
 
     /// <summary>Side of the 2D sprite in the world: its wings (90% of it) span what the sparrow's did.</summary>
     private const float Sprite = 0.30f;
@@ -145,7 +147,7 @@ public static class FairyModel
             {
                 var point = v < shape.Points.Count ? shape.Points[v] : new Point { Position = Centre, Normal = Vector3.UnitZ };
                 var donor = body;
-                var skin = body.Skin;
+                var skin = BodySkin;
                 if (point.Wing != 0f)
                 {
                     // The wing's far end names the two bones: mostly the outer one, a little the inner one.
@@ -206,8 +208,7 @@ public static class FairyModel
         foreach (var outline in Outlines)
             Wing(shape, outline, step, middle);
 
-        // With the magic effect as her centre, only a tiny seed of light stays under it.
-        Sphere(shape, rings, segments, glow ? BodyRadius * 0.45f : BodyRadius);
+        Sphere(shape, rings, segments, glow ? LitBodyRadius : BodyRadius);
         if (lod < 2 && !glow)
         {
             // The cross-shaped sparkle of the 2D fairy, also seen from the side.
@@ -238,6 +239,10 @@ public static class FairyModel
             return (new Vector3(x, y, Centre.Z - 0.004f), Atlas(point.X * 512f, v * 512f), wing);
         });
     }
+
+    // All on the model's first bone, "j_sebo": it sits on "n_hara" and only turns, so the ball and the magic effect
+    // move as one. (Borrowing the nearest vertex had put the ball on a wing bone.)
+    private static readonly byte[] BodySkin = { 255, 0, 0, 0, 0, 0, 0, 0 };
 
     /// <summary>
     /// Weights (4 bytes) then bone numbers (4 bytes): the inner half follows the inner wing bone and passes smoothly to
@@ -358,7 +363,7 @@ public static class FairyModel
             var at = table + row * 64;
             Colour(data, at, Vector3.One);       // diffuse
             Colour(data, at + 8, Vector3.Zero);  // no shine
-            var glow = row == 0 ? Vector3.Lerp(color, Vector3.One, 0.35f) * 0.5f : color * 0.12f;
+            var glow = row == 0 ? Vector3.Lerp(color, Vector3.One, 0.2f) * 0.8f : color * 0.12f;
             Colour(data, at + 16, glow);
         }
 
