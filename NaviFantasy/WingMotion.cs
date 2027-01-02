@@ -8,7 +8,7 @@ using System.Text;
 namespace NaviFantasy;
 
 /// <summary>
-/// Gives the fairy her own wing beat. The sparrow flaps up and down; here the rotation of its four wing bones is written
+/// Gives the fairy her own wing beat: the rotation of the Morpho's two wing bones is written
 /// again, inside the game's own animation file, as a steady forwards-and-backwards flutter. The file keeps its size and
 /// layout: only the wing bones' rotation and scale values change.
 /// </summary>
@@ -19,10 +19,8 @@ public static class WingMotion
     private const float BeatsPerSecond = 6.5f;
     private const float Swing = 32f;    // degrees to each side
     private const float Back = 18f;     // degrees the wings rest swept back
-    private const float TipSwing = 11f; // extra bend of the outer half, a little late
-    private const float TipDelay = 0.9f;
 
-    private static readonly string[] WingBones = { "j_ude_a_l", "j_ude_a_r", "j_ude_b_l", "j_ude_b_r" };
+    private static readonly string[] WingBones = { "j_hane_l", "j_hane_r" };
 
     /// <summary>The animation file with the new wing beat, or null if the files are not what was expected.</summary>
     public static byte[]? Apply(byte[] animation, byte[] skeleton, float speed = 1f)
@@ -141,12 +139,11 @@ public static class WingMotion
     private static Quaternion Beat(Bones bones, int bone, string name, float phase)
     {
         var side = name.EndsWith("_l", StringComparison.Ordinal) ? 1f : -1f; // left wing points to +x
-        var outer = name.StartsWith("j_ude_b", StringComparison.Ordinal);
         var parent = bones.Parents[bone];
-        var degrees = outer ? TipSwing * MathF.Sin(phase - TipDelay) : Back + Swing * MathF.Sin(phase);
+        var degrees = Back + Swing * MathF.Sin(phase);
         var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, side * degrees * MathF.PI / 180f); // about the upright axis
 
-        // Inner bone: turned as seen from the body. Outer bone: an extra turn on top of the inner one.
+        // Turned as seen from the body.
         var from = bones.World(parent);
         return Quaternion.Normalize(Quaternion.Inverse(from) * turn * bones.World(bone));
     }

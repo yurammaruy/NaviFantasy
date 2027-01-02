@@ -511,7 +511,7 @@ public sealed class PenumbraMod
                ?? vanilla.FirstOrDefault(); // ears, tail or body: also always there
     }
 
-    private const string ModelPrefix = "navim7_"; // a new number makes older models be rebuilt
+    private const string ModelPrefix = "navim8_"; // a new number makes older models be rebuilt
 
     private bool modelFailed; // the last mod was written without the minion model
     private bool hasModel;
@@ -520,7 +520,7 @@ public sealed class PenumbraMod
     /// <summary>Set by the plugin: your chocobo is out.</summary>
     public bool ChocoboOut { get; set; }
 
-    // The chocobo and the sparrow share one model: with only the chocobo option on, it is in the mod just while he is out.
+    // The chocobo and the Morpho share one model: with only the chocobo option on, it is in the mod just while he is out.
     private bool WantsModel => config.MinionAsNavi || (config.ChocoboAsNavi && ChocoboOut);
 
     /// <summary>Adds or removes the model when that changes. Framework thread only.</summary>
@@ -583,24 +583,72 @@ public sealed class PenumbraMod
         }
     }
 
-    /// <summary>Tells the game that the sparrow's model carries a magic effect (number 1), as the Minobi's does.</summary>
-    private static object GlowEntry() => new
+    /// <summary>
+    /// The Morpho minion, the model it wears and that model's variant, read from the game's own tables (0 = not found).
+    /// It is found by its model, not by its name, which changes with the game's language.
+    /// </summary>
+    public static (uint Minion, int Look, int Variant) FindMorpho(IDataManager data)
     {
-        Type = "Imc",
-        Manipulation = new
+        var looks = data.GetExcelSheet<Lumina.Excel.Sheets.ModelChara>();
+        var english = data.GetExcelSheet<Lumina.Excel.Sheets.Companion>(Dalamud.Game.ClientLanguage.English);
+        (uint Minion, int Look, int Variant) found = default;
+        foreach (var minion in data.GetExcelSheet<Lumina.Excel.Sheets.Companion>())
         {
-            Entry = new { MaterialId = 1, DecalId = 0, VfxId = 1, MaterialAnimationId = 0, AttributeMask = 1023, SoundId = 0 },
-            PrimaryId = 8217,
-            SecondaryId = 1,
-            Variant = 1,
-            ObjectType = "Monster",
-            EquipSlot = "Unknown",
-            BodySlot = "Unknown",
-        },
-    };
+            if (!looks.TryGetRow(minion.Model.RowId, out var look) || look.Type != 3 || look.Model != FairyModel.Monster || look.Base != 1)
+                continue;
+
+            // Should other minions share the model, the one called Morpho wins.
+            if (english.TryGetRow(minion.RowId, out var named)
+                && named.Singular.ToString().Contains("morpho", StringComparison.OrdinalIgnoreCase))
+                return (minion.RowId, (int)look.RowId, look.Variant);
+
+            if (found.Minion == 0)
+                found = (minion.RowId, (int)look.RowId, look.Variant);
+        }
+
+        return found;
+    }
 
     /// <summary>
-    /// The fairy that replaces the Road Sparrow, built from the game's own files. True if she has the magic effect.
+    /// Tells the game that the Morpho's model carries a magic effect (number 1), as the Minobi's does. Everything else
+    /// about how the model is shown is copied from the game's own entry.
+    /// </summary>
+    private object GlowEntry()
+    {
+        var variant = Math.Max(1, FindMorpho(dataManager).Variant);
+
+        // The game's list: how many variants, which parts, the default entry, then one entry of 6 bytes per variant.
+        var imc = dataManager.GetFile(FairyModel.ImcPath)?.Data;
+        var at = imc != null && imc.Length >= 10 + 6 * variant && variant <= BitConverter.ToUInt16(imc, 0) ? 4 + 6 * variant : 4;
+        var known = imc != null && imc.Length >= at + 6;
+        var attributes = known ? BitConverter.ToUInt16(imc!, at + 2) : (ushort)1023;
+
+        return new
+        {
+            Type = "Imc",
+            Manipulation = new
+            {
+                Entry = new
+                {
+                    MaterialId = known ? imc![at] : (byte)1,
+                    DecalId = known ? imc![at + 1] : (byte)0,
+                    VfxId = 1,
+                    MaterialAnimationId = known ? imc![at + 5] : (byte)0,
+                    AttributeMask = attributes & 0x3FF,
+                    SoundId = attributes >> 10,
+                },
+                PrimaryId = FairyModel.Monster,
+                SecondaryId = 1,
+                Variant = variant,
+                ObjectType = "Monster",
+                EquipSlot = "Unknown",
+                BodySlot = "Unknown",
+            },
+        };
+    }
+
+    /// <summary>
+    /// The fairy that replaces the Morpho, built from the game's own files. True if she has the magic effect.
     /// </summary>
     private bool WriteModel(string folder, Dictionary<string, string> files)
     {
@@ -638,15 +686,14 @@ public sealed class PenumbraMod
                 (FairyModel.IdPath, textures?.Id),
             };
 
-            // The fairy's own wing beat, written into the sparrow's animations.
+            // The fairy's own wing beat, written into the Morpho's animations. Where that can't be done, the
+            // butterfly's own beat stays: the fairy is still complete.
             var skeleton = Game(FairyModel.SkeletonPath);
             byte[]? Beat(byte[]? animation)
                 => animation != null && skeleton != null ? WingMotion.Apply(animation, skeleton) : null;
 
-            var idle = Beat(Game(FairyModel.AnimationPath));
-            if (idle != null && config.MinionAnimation > 0)
-                idle = FairyModel.BuildAnimation(idle, config.MinionAnimation);
-            parts.Add((FairyModel.AnimationPath, idle));
+            if (Beat(Game(FairyModel.AnimationPath)) is { } idle)
+                parts.Add((FairyModel.AnimationPath, idle));
 
             foreach (var path in FairyModel.MovementPaths)
             {

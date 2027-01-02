@@ -31,7 +31,7 @@ public sealed unsafe class ChocoboSkin : IDisposable
     private uint hiddenId; // entity id of the chocobo we hid (0 = none)
     private readonly Dictionary<uint, int> redraw = new(); // released chocobos: frames left asking the game to draw them
     private readonly Dictionary<int, int> minionRedraw = new(); // released minion slots: frames left
-    private int minionIndex = -1; // your Road Sparrow while the minion mode is on
+    private int minionIndex = -1; // your Morpho while the minion mode is on
     private int hiddenMinion = -1; // object index of your hidden minion (minions have no entity id of their own)
     private bool healed; // your chocobo was asked to show up once since the plugin started
     private uint attackTargetId; // enemy the chocobo just attacked (0 = none)
@@ -176,7 +176,7 @@ public sealed unsafe class ChocoboSkin : IDisposable
         hiddenId = companion.EntityId; // she takes its name; it is only changed if it can wear the 3D fairy
         if (!Settled)
             LeaveModel();
-        else if (Use3D && SparrowModel > 0 && gaveUpId != companion.EntityId && WearModel(companion))
+        else if (Use3D && MorphoModel > 0 && gaveUpId != companion.EntityId && WearModel(companion))
             Native(companion)->SetDrawOffset(ModelOffset.X, ModelOffset.Y, ModelOffset.Z);
         else if (!Use3D)
             LeaveModel();
@@ -186,8 +186,8 @@ public sealed unsafe class ChocoboSkin : IDisposable
         IsCasting = companion is IBattleChara { IsCasting: true };
     }
 
-    /// <summary>Entity "row" of the Road Sparrow minion (0 = not found, so no minion is ever touched).</summary>
-    public uint SparrowId { get; set; }
+    /// <summary>Entity "row" of the Morpho minion (0 = not found, so no minion is ever touched).</summary>
+    public uint MorphoId { get; set; }
 
     /// <summary>Where she is when she takes the place of your minion (null otherwise).</summary>
     public System.Numerics.Vector3? MinionPosition { get; private set; }
@@ -195,11 +195,11 @@ public sealed unsafe class ChocoboSkin : IDisposable
     /// <summary>Your hidden minion's object index, and whether she is standing in for it.</summary>
     public (int Index, bool Replaced) Minion => (minionIndex, MinionPosition != null);
 
-    /// <summary>That player's Road Sparrow, if it is out. The slot right after a player is that player's minion.</summary>
-    public IGameObject? SparrowOf(IGameObject player)
+    /// <summary>That player's Morpho, if it is out. The slot right after a player is that player's minion.</summary>
+    public IGameObject? MorphoOf(IGameObject player)
     {
         var obj = objectTable[player.ObjectIndex + 1];
-        return obj != null && SparrowId != 0 && (byte)obj.ObjectKind == MinionKind && obj.BaseId == SparrowId ? obj : null;
+        return obj != null && MorphoId != 0 && (byte)obj.ObjectKind == MinionKind && obj.BaseId == MorphoId ? obj : null;
     }
 
     private const byte MinionKind = 9;
@@ -227,7 +227,7 @@ public sealed unsafe class ChocoboSkin : IDisposable
     private void UpdateMinion(bool chocoboReplaced, bool fairyVisible)
     {
         var me = objectTable.LocalPlayer;
-        var minion = (config.MinionAsNavi || config.ChocoboAsNavi) && me != null ? SparrowOf(me) : null;
+        var minion = (config.MinionAsNavi || config.ChocoboAsNavi) && me != null ? MorphoOf(me) : null;
         minionIndex = minion?.ObjectIndex ?? -1;
         if (minion != null)
             WatchPerch(minion);
@@ -237,7 +237,7 @@ public sealed unsafe class ChocoboSkin : IDisposable
         // The minion is only hidden while your chocobo is the fairy: there is just one (and they share the model).
         var hide = minion != null && chocoboReplaced && ModelShown;
         if (!config.MinionAsNavi && !hide)
-            minionIndex = -1; // an ordinary sparrow keeps its own name
+            minionIndex = -1; // an ordinary Morpho keeps its own name
         if (hiddenMinion >= 0 && (!hide || hiddenMinion != minion!.ObjectIndex))
             RestoreMinion();
 
@@ -290,7 +290,7 @@ public sealed unsafe class ChocoboSkin : IDisposable
     private int checkedMinion = -1;
     private int minionTries;
     private DateTime nextMinionCheck;
-    private readonly HashSet<ushort> perchTimelines = new(); // what the sparrow plays on a shoulder, for Diagnose
+    private readonly HashSet<ushort> perchTimelines = new(); // what the Morpho plays on a shoulder, for Diagnose
 
     /// <summary>A couple of seconds after a mount or a new area, when the game has put everything back.</summary>
     private bool Settled => DateTime.UtcNow - unsettled > TimeSpan.FromSeconds(2);
@@ -304,8 +304,8 @@ public sealed unsafe class ChocoboSkin : IDisposable
     /// <summary>Set by the plugin while your mod holds the 3D fairy and Penumbra is using it.</summary>
     public bool Use3D { get; set; }
 
-    /// <summary>The model the Road Sparrow minion uses (0 = unknown).</summary>
-    public int SparrowModel { get; set; }
+    /// <summary>The model the Morpho minion uses (0 = unknown).</summary>
+    public int MorphoModel { get; set; }
 
     /// <summary>Where the 3D fairy flies, measured from where the chocobo really is.</summary>
     public Vector3 ModelOffset { get; set; }
@@ -317,7 +317,7 @@ public sealed unsafe class ChocoboSkin : IDisposable
     public bool ModelShown => modelId != 0 && modelSeen;
 
     /// <summary>
-    /// Changes what your own chocobo looks like, on your screen only, to the Road Sparrow, which your mod turns into the
+    /// Changes what your own chocobo looks like, on your screen only, to the Morpho, which your mod turns into the
     /// fairy. Only true once Penumbra says the fairy is what got drawn, so a chocobo is never made to fly.
     /// </summary>
     private bool WearModel(IGameObject chocobo)
@@ -341,7 +341,7 @@ public sealed unsafe class ChocoboSkin : IDisposable
             nextModelCheck = default;
         }
 
-        var wanted = character->ModelContainer.ModelCharaId == SparrowModel;
+        var wanted = character->ModelContainer.ModelCharaId == MorphoModel;
         if (wanted && DateTime.UtcNow < nextModelCheck)
             return modelSeen;
 
@@ -362,13 +362,13 @@ public sealed unsafe class ChocoboSkin : IDisposable
         }
 
         native->SetDrawOffset(0f, 0f, 0f);
-        character->ModelContainer.ModelCharaId = SparrowModel;
-        native->Scale = 1f; // the fairy keeps the sparrow's size
+        character->ModelContainer.ModelCharaId = MorphoModel;
+        native->Scale = 1f; // the fairy keeps the Morpho's size
         RedrawModel(chocobo.ObjectIndex);
         return false;
     }
 
-    /// <summary>After a mount the game may bring your sparrow back without the mod: ask for it to be drawn again.</summary>
+    /// <summary>After a mount the game may bring your Morpho back without the mod: ask for it to be drawn again.</summary>
     private void CheckMinionModel(IGameObject minion)
     {
         if (!Use3D || !Settled || RedrawModel == null || ShowsFairy == null)
@@ -451,7 +451,7 @@ public sealed unsafe class ChocoboSkin : IDisposable
     }
 
     private readonly MinionFlight flight = new();
-    private bool minionWearsFairy; // your sparrow is confirmed as the fairy
+    private bool minionWearsFairy; // your Morpho is confirmed as the fairy
     private int flyingIndex = -1;  // the minion this plugin is drawing somewhere else
 
     /// <summary>Makes your fairy minion fly quickly beside you. Returns where she is drawn.</summary>
@@ -508,7 +508,7 @@ public sealed unsafe class ChocoboSkin : IDisposable
 
     /// <summary>For the Diagnose button. <paramref name="name"/> turns an animation number into its name.</summary>
     public string Describe(Func<ushort, string> name)
-        => $"\n13 Chocobo 3D: mod ready {Use3D}, sparrow model {SparrowModel}, worn {modelId != 0}, seen {modelSeen}, tries {modelTries}, gave up {gaveUpId != 0}"
+        => $"\n13 Chocobo 3D: mod ready {Use3D}, Morpho model {MorphoModel}, worn {modelId != 0}, seen {modelSeen}, tries {modelTries}, gave up {gaveUpId != 0}"
            + $"\n14 Shoulder animations: {(perchTimelines.Count > 0 ? string.Join(", ", perchTimelines.Select(name)) : "none seen yet")}";
 
     private void LeaveModel()

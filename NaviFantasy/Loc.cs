@@ -431,35 +431,19 @@ public static class Loc
         },
         ["cfg_minion"] = new[]
         {
-            "Modo minion: a Navi no lugar do Road Sparrow",
-            "Minion mode: Navi in place of the Road Sparrow",
-            "ミニオンモード：Road Sparrowの代わりにナビィ",
-            "Begleiter-Modus: Navi statt des Road Sparrow",
-            "Mode mascotte : Navi à la place du Road Sparrow",
+            "Modo minion: a Navi no lugar do Morpho",
+            "Minion mode: Navi in place of the Morpho",
+            "ミニオンモード：Morphoの代わりにナビィ",
+            "Begleiter-Modus: Navi statt des Morpho",
+            "Mode mascotte : Navi à la place du Morpho",
         },
         ["cfg_minion_note"] = new[]
         {
-            "Invoque o Road Sparrow. Com o mod do Penumbra gerado, ele vira a fada, inclusive para quem está sincronizado com você. Se o chocobo já for a fada, o minion some na sua tela.",
-            "Summon the Road Sparrow. With the Penumbra mod created, it turns into the fairy, also for players synced with you. If the chocobo is already the fairy, the minion disappears on your screen.",
-            "Road Sparrowを呼んでください。PenumbraのModを作成すると妖精に変わり、同期している相手にも妖精に見えます。チョコボがすでに妖精の場合、自分の画面ではミニオンが消えます。",
-            "Rufe den Road Sparrow. Mit erstelltem Penumbra-Mod wird er zur Fee, auch für synchronisierte Spieler. Ist der Chocobo schon die Fee, verschwindet der Begleiter auf deinem Bildschirm.",
-            "Invoquez le Road Sparrow. Avec le mod Penumbra créé, il devient la fée, aussi pour les joueurs synchronisés. Si le chocobo est déjà la fée, la mascotte disparaît sur votre écran.",
-        },
-        ["cfg_anim"] = new[]
-        {
-            "Animação das asas",
-            "Wing animation",
-            "羽のアニメーション",
-            "Flügelanimation",
-            "Animation des ailes",
-        },
-        ["cfg_anim_original"] = new[]
-        {
-            "Original do jogo",
-            "Game default",
-            "ゲーム標準",
-            "Wie im Spiel",
-            "Comme dans le jeu",
+            "Invoque o Morpho. Com o mod do Penumbra gerado, ele vira a fada, inclusive para quem está sincronizado com você. Se o chocobo já for a fada, o minion some na sua tela.",
+            "Summon the Morpho. With the Penumbra mod created, it turns into the fairy, also for players synced with you. If the chocobo is already the fairy, the minion disappears on your screen.",
+            "Morphoを呼んでください。PenumbraのModを作成すると妖精に変わり、同期している相手にも妖精に見えます。チョコボがすでに妖精の場合、自分の画面ではミニオンが消えます。",
+            "Rufe den Morpho. Mit erstelltem Penumbra-Mod wird er zur Fee, auch für synchronisierte Spieler. Ist der Chocobo schon die Fee, verschwindet der Begleiter auf deinem Bildschirm.",
+            "Invoquez le Morpho. Avec le mod Penumbra créé, il devient la fée, aussi pour les joueurs synchronisés. Si le chocobo est déjà la fée, la mascotte disparaît sur votre écran.",
         },
         ["pen_nomodel"] = new[]
         {

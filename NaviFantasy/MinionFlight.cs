@@ -5,7 +5,7 @@ namespace NaviFantasy;
 
 /// <summary>
 /// How the fairy flies when she is the minion: a quick dash to a random spot around someone, a short pause there, then
-/// another, never through their body. The game walks the sparrow slowly behind you; this decides where she is drawn
+/// another, never through their body. The game walks the Morpho slowly behind you; this decides where she is drawn
 /// instead.
 /// </summary>
 public sealed class MinionFlight

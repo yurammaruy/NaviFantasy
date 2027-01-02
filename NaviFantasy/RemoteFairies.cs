@@ -27,7 +27,7 @@ public sealed unsafe class RemoteFairies : IDisposable
         public int MinionIndex = -1; // the minion we hid for this player (-1 = none)
         public readonly MinionFlight Flight = new();
         public int FlyingIndex = -1; // their minion, drawn flying (-1 = none)
-        public int PlateIndex = -1;  // their Road Sparrow, if it stands for the fairy
+        public int PlateIndex = -1;  // their Morpho, if it stands for the fairy
         public string PlateName = string.Empty;
     }
 
@@ -84,13 +84,13 @@ public sealed unsafe class RemoteFairies : IDisposable
                + $"fairy shown: {remotes.ContainsKey(player.EntityId)}\n11 Target's mod: {mod.Explain(player.ObjectIndex)}";
     }
 
-    /// <summary>For the Diagnose button: your own Road Sparrow. Framework thread only.</summary>
+    /// <summary>For the Diagnose button: your own Morpho. Framework thread only.</summary>
     public string DiagnoseMinion()
     {
         var me = objectTable.LocalPlayer;
-        var sparrow = me == null ? null : actions.SparrowOf(me);
-        return $"\n12 Minion mode: {config.MinionAsNavi}, Road Sparrow out: {sparrow != null}"
-               + (sparrow == null ? string.Empty : ", " + mod.DescribeMinion(sparrow.ObjectIndex));
+        var morpho = me == null ? null : actions.MorphoOf(me);
+        return $"\n12 Minion mode: {config.MinionAsNavi}, Morpho out: {morpho != null}"
+               + (morpho == null ? string.Empty : ", " + mod.DescribeMinion(morpho.ObjectIndex));
     }
 
     /// <summary>Temporary tool: copies the selected monster's files to the desktop. Framework thread only.</summary>
@@ -160,8 +160,8 @@ public sealed unsafe class RemoteFairies : IDisposable
                 remote.ChocoboId = chocobo.EntityId;
             }
 
-            var minion = remote.Look.Minion && remote.Look.Owner.Length > 0 ? actions.SparrowOf(player) : null;
-            // Their sparrow is the fairy: she flies as quickly as yours.
+            var minion = remote.Look.Minion && remote.Look.Owner.Length > 0 ? actions.MorphoOf(player) : null;
+            // Their Morpho is the fairy: she flies as quickly as yours.
             if (minion != null && chocobo == null)
             {
                 ChocoboSkin.PlaceMinion(minion, remote.Flight, player, player, (float)f.UpdateDelta.TotalSeconds);
@@ -190,7 +190,7 @@ public sealed unsafe class RemoteFairies : IDisposable
         }
     }
 
-    /// <summary>Name plates of their sparrows: her name, or blank while their chocobo is the fairy.</summary>
+    /// <summary>Name plates of their Morphos: her name, or blank while their chocobo is the fairy.</summary>
     public IEnumerable<(int Index, string Name)> MinionPlates => remotes.Values
         .Where(r => r.PlateIndex >= 0)
         .Select(r => (r.PlateIndex, r.PlateName));

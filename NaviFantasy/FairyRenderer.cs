@@ -22,7 +22,7 @@ public sealed class FairyRenderer
     private const int FrameCount = 8;
     private const float FlapFps = 52f;       // 8 frames -> 6.5 beats per second, as the 3D model
     private const float BaseSize = 160f;     // pixels at scale 1
-    private const float SparrowSprite = 0.30f; // side of the sprite in the world: the wings span the sparrow's
+    private const float WorldSprite = 0.30f; // side of the sprite in the world: the wings span the Morpho's
     private const float ShoulderHeight = 1.45f;    // world units (yalms) above the feet: where her "home" is
     private const float MinionHeight = 0.35f;      // where the speech bubble hangs over the minion
     private const float CompanionHeight = 1.2f;    // world units above the chocobo's feet, when she takes its place
@@ -107,7 +107,7 @@ public sealed class FairyRenderer
     public Vector3 ModelOffset { get; private set; }
 
     private const float ModelLift = 1.0f;     // yalms above the ground, as the chocobo
-    private const float ModelCentre = 0.06f;  // the orb, above the model's feet
+    private const float ModelCentre = 0.068f;  // the orb, above the model's feet
 
     private Vector3 dart, dartTarget;
     private float dartUntil;
@@ -260,8 +260,8 @@ public sealed class FairyRenderer
                 depth = Math.Clamp(rawPxPerYalm / mine, 0.08f, 1.15f);
         }
 
-        // She is as big as the Road Sparrow would be where she is (within what can still be seen and fits the screen).
-        var spriteSize = Math.Clamp(SparrowSprite * rawPxPerYalm, (remote ? 8f : 56f) * ImGuiHelpers.GlobalScale, 360f * ImGuiHelpers.GlobalScale);
+        // She is as big as the Morpho would be where she is (within what can still be seen and fits the screen).
+        var spriteSize = Math.Clamp(WorldSprite * rawPxPerYalm, (remote ? 8f : 56f) * ImGuiHelpers.GlobalScale, 360f * ImGuiHelpers.GlobalScale);
         var scale = spriteSize / BaseSize;
         var half = BaseSize * scale * 0.5f;
         var unit = BaseSize * scale / 48f;   // 1.0 at the default size (0.30x)

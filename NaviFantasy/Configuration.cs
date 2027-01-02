@@ -9,14 +9,12 @@ public class Configuration : IPluginConfiguration
     public int Version { get; set; } = 4;
 
     /// <summary>Fairy size multiplier. 0.30 is the default size.</summary>
-    /// <summary>The fairy takes the place of your Road Sparrow minion.</summary>
+    /// <summary>The fairy takes the place of your Morpho minion.</summary>
     public bool MinionAsNavi { get; set; } = false;
 
     /// <summary>The fairy minion visits whoever has you targeted, and comes back when they stop.</summary>
     public bool FlyToWatcher { get; set; } = false;
 
-    /// <summary>Which of the sparrow's animations the fairy model always plays (1 to 3). 0 = as the game does.</summary>
-    public int MinionAnimation { get; set; }
 
     /// <summary>Language of everything the plugin says and shows.</summary>
     public NaviLanguage Language { get; set; } = NaviLanguage.Portuguese;

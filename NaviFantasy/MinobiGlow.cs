@@ -7,12 +7,12 @@ namespace NaviFantasy;
 
 /// <summary>
 /// The fairy's centre: the Minobi's own magic effect (a ball of light with dust), read from the user's game at run
-/// time, shrunk to the sparrow's size and repainted with her colour. Nothing of the game is kept in the plugin.
+/// time, shrunk to the fairy's size and repainted with her colour. Nothing of the game is kept in the plugin.
 /// </summary>
 public static class MinobiGlow
 {
     public const string SourcePath = "chara/monster/m0020/obj/body/b0001/vfx/eff/vm0001.avfx";
-    public const string TargetPath = "chara/monster/m8217/obj/body/b0001/vfx/eff/vm0001.avfx";
+    public const string TargetPath = "chara/monster/m8170/obj/body/b0001/vfx/eff/vm0001.avfx";
 
     // ------------------------------------------------------------------ tune the look here
 

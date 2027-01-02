@@ -9,22 +9,27 @@ using System.Numerics;
 namespace NaviFantasy;
 
 /// <summary>
-/// Turns the Road Sparrow into the fairy: the wings of the 2D fairy, traced from its picture, written into a copy of the minion's
+/// Turns the Morpho (a butterfly minion) into the fairy: the wings of the 2D fairy, traced from its picture, written into a copy of the minion's
 /// own model, read from the user's game at run time. The file keeps its layout; only vertices, triangles, colours and
-/// textures change. Every wing vertex borrows the bone weights of a sparrow wing vertex, so the sparrow's flapping
+/// textures change. Each side of the wings follows the butterfly's wing bone of that side, so its flapping
 /// moves the fairy's wings.
 /// </summary>
 public static class FairyModel
 {
-    private const string Root = "chara/monster/m8217/";
+    /// <summary>The game's number for the Morpho's model.</summary>
+    public const int Monster = 8170;
+
+    public const string ImcPath = Body + "b0001.imc"; // which material and parts the model shows
+
+    private const string Root = "chara/monster/m8170/";
     private const string Body = Root + "obj/body/b0001/";
-    public const string ModelPath = Body + "model/m8217b0001.mdl";
-    public const string MaterialPath = Body + "material/v0001/mt_m8217b0001_a.mtrl";
-    public const string DiffusePath = Body + "texture/v01_m8217b0001_d.tex";
-    public const string NormalPath = Body + "texture/v01_m8217b0001_n.tex";
-    public const string MaskPath = Body + "texture/v01_m8217b0001_s.tex";
-    public const string IdPath = Body + "texture/v01_m8217b0001_id.tex";
-    public const string SkeletonPath = Root + "skeleton/base/b0001/skl_m8217b0001.sklb";
+    public const string ModelPath = Body + "model/m8170b0001.mdl";
+    public const string MaterialPath = Body + "material/v0001/mt_m8170b0001_a.mtrl";
+    public const string DiffusePath = Body + "texture/v01_m8170b0001_d.tex";
+    public const string NormalPath = Body + "texture/v01_m8170b0001_n.tex";
+    public const string MaskPath = Body + "texture/v01_m8170b0001_s.tex";
+    public const string IdPath = Body + "texture/v01_m8170b0001_id.tex";
+    public const string SkeletonPath = Root + "skeleton/base/b0001/skl_m8170b0001.sklb";
     public const string AnimationPath = Root + "animation/a0001/bt_common/resident/monster.pap";
 
     /// <summary>Movement animations the minion may also have: their wing beat is replaced too, if they exist.</summary>
@@ -35,15 +40,12 @@ public static class FairyModel
         Root + "animation/a0001/bt_common/resident/move_b.pap",
     };
 
-    /// <summary>How many animations the sparrow has: any of them can be used all the time.</summary>
-    public const int Animations = 3;
-
-    // Of the glowing body: exactly the sparrow's "n_hara" point, where the game hangs the magic effect.
-    private static readonly Vector3 Centre = new(0f, 0.06f, 0f);
+    // Of the glowing body: exactly the Morpho's "n_hara" point, where the game hangs the magic effect.
+    private static readonly Vector3 Centre = new(0f, 0.068f, -0.0006f);
     private const float BodyRadius = 0.020f;
     private const float LitBodyRadius = 0.030f; // inside the magic effect: the wings come out of it
 
-    /// <summary>Side of the 2D sprite in the world: its wings (90% of it) span what the sparrow's did.</summary>
+    /// <summary>Side of the 2D sprite in the world: its wings span 90% of it.</summary>
     private const float Sprite = 0.30f;
     private const float OrbOffset = 0.109f; // as in the 2D fairy: the orb sits a bit below the sprite's centre
 
@@ -56,7 +58,7 @@ public static class FairyModel
     {
         public Vector3 Position, Normal;
         public Vector2 Uv;
-        public float Wing; // signed x of a wing point, moved by the sparrow's wing bones; 0 = the body
+        public float Wing; // signed x of a wing point, moved by the Morpho's wing bones; 0 = the body
     }
 
     private sealed class Shape
@@ -65,7 +67,7 @@ public static class FairyModel
         public readonly List<ushort> Triangles = new();
     }
 
-    /// <summary>The minion's model reshaped into the fairy, at this size (1 = about the sparrow's wingspan).</summary>
+    /// <summary>The minion's model reshaped into the fairy, at this size (1 = the size of the 2D fairy).</summary>
     public static byte[]? BuildModel(byte[] original, float size, bool glow = false)
     {
         var data = (byte[])original.Clone();
@@ -96,7 +98,7 @@ public static class FairyModel
         int shadowMeshes = data[header + 26];
         var extraLods = (data[header + 27] & 0x10) != 0;
         if (meshCount != 3 || declarations != 3)
-            return null; // one mesh for each level of detail is what the sparrow has
+            return null; // one mesh for each level of detail is what the Morpho has
 
         p = header + 56 + 32 * elementIds + 3 * 60 + (extraLods ? 3 * 40 : 0);
         var meshes = p;
@@ -121,7 +123,7 @@ public static class FairyModel
                 return vertexStart[lod] + streams[e.Stream] + vertex * strides[e.Stream] + e.Offset;
             }
 
-            // Sparrow vertices whose weights the fairy borrows.
+            // Morpho vertices whose weights the fairy borrows.
             var old = new List<(Vector3 Position, byte[] Skin, byte[] Color, byte[] Uv)>();
             for (var v = 0; v < vertices; v++)
             {
@@ -150,9 +152,9 @@ public static class FairyModel
                 var skin = BodySkin;
                 if (point.Wing != 0f)
                 {
-                    // The wing's far end names the two bones: mostly the outer one, a little the inner one.
+                    // The wing's far end names the bone of that side.
                     donor = wings.Where(o => o.Position.X * point.Wing > 0f).OrderByDescending(o => MathF.Abs(o.Position.X)).First();
-                    skin = WingSkin(donor.Skin, MathF.Abs(point.Wing));
+                    skin = WingSkin(donor.Skin);
                 }
 
                 var position = Centre + (point.Position - Centre) * size;
@@ -201,34 +203,36 @@ public static class FairyModel
 
     private static Vector2 Atlas(float x, float y) => new(x / AtlasWidth, y / AtlasHeight);
 
+    /// <summary>
+    /// The fairy's mesh for one level of detail. The Morpho has few points (348, 210 and 96 of them, with room for
+    /// 1308, 654 and 258 triangle corners), so the small lower wings and the ball are drawn with less detail.
+    /// </summary>
     private static Shape Fairy(int lod, bool glow)
     {
         var shape = new Shape();
-        var (rings, segments, step, middle) = lod switch { 0 => (8, 10, 1, true), 1 => (5, 8, 2, true), _ => (3, 5, 3, false) };
-        foreach (var outline in Outlines)
-            Wing(shape, outline, step, middle);
+        var (upper, lower) = lod switch { 0 => (1, 2), 1 => (2, 3), _ => (6, 6) };
+        var (rings, segments) = lod switch { 0 => glow ? (8, 10) : (6, 8), 1 => (5, 8), _ => (3, 5) };
+        for (var i = 0; i < Outlines.Length; i++)
+            Wing(shape, Outlines[i], i % 2 == 0 ? upper : lower);
 
         Sphere(shape, rings, segments, glow ? LitBodyRadius : BodyRadius);
-        if (lod < 2 && !glow)
+        if (lod == 0 && !glow)
         {
-            // The cross-shaped sparkle of the 2D fairy, also seen from the side.
+            // The sparkle of the 2D fairy, when the game's magic effect is not there to light her.
             var half = Sprite * 0.2f;
             Spike(shape, Vector3.UnitX, Vector3.UnitY, half, 0.0035f);
             Spike(shape, Vector3.UnitY, -Vector3.UnitX, half, 0.0035f);
-            Spike(shape, Vector3.UnitZ, Vector3.UnitY, half * 0.6f, 0.0035f);
-            Spike(shape, Vector3.UnitY, -Vector3.UnitZ, half, 0.0035f);
         }
 
         return shape;
     }
 
-    /// <summary>One wing as a flat strip between its top and bottom edges; its outer part follows the sparrow's wing bones.</summary>
-    private static void Wing(Shape shape, Vector3[] outline, int step, bool middle)
+    /// <summary>One wing as a flat strip between its top and bottom edges.</summary>
+    private static void Wing(Shape shape, Vector3[] outline, int step)
     {
         var columns = (outline.Length - 1) / step;
-        var rows = middle ? 2 : 1;
         var leftward = outline[^1].X < outline[0].X; // listed from the body outwards: turn it to read left to right
-        Grid(shape, columns, rows, Vector3.UnitZ, (s, t) =>
+        Grid(shape, columns, 1, Vector3.UnitZ, (s, t) =>
         {
             var i = (int)MathF.Round((leftward ? 1f - s : s) * columns) * step;
             var point = outline[i];
@@ -240,21 +244,17 @@ public static class FairyModel
         });
     }
 
-    // All on the model's first bone, "j_sebo": it sits on "n_hara" and only turns, so the ball and the magic effect
-    // move as one. (Borrowing the nearest vertex had put the ball on a wing bone.)
+    // All on the model's first bone, "n_hara", where the game hangs the magic effect: the ball and the effect move as one.
     private static readonly byte[] BodySkin = { 255, 0, 0, 0, 0, 0, 0, 0 };
 
     /// <summary>
-    /// Weights (4 bytes) then bone numbers (4 bytes): the inner half follows the inner wing bone and passes smoothly to
-    /// the outer one, so the wing keeps its shape while it beats.
+    /// Weights (4 bytes) then bone numbers (4 bytes): the whole wing follows the one wing bone of its side, the one
+    /// that moves the Morpho's wing tip.
     /// </summary>
-    private static byte[] WingSkin(byte[] tip, float x)
+    private static byte[] WingSkin(byte[] tip)
     {
-        var order = Enumerable.Range(0, 4).OrderByDescending(i => tip[i]).ToArray();
-        byte outer = tip[4 + order[0]], inner = tip[4 + order[1]];
-        var t = Math.Clamp((x - 0.06f) / 0.05f, 0f, 1f);
-        var share = (byte)MathF.Round(255f * t * t * (3f - 2f * t));
-        return new byte[] { (byte)(255 - share), share, 0, 0, inner, outer, 0, 0 };
+        var strongest = Enumerable.Range(0, 4).OrderByDescending(i => tip[i]).First();
+        return new byte[] { 255, 0, 0, 0, tip[4 + strongest], 0, 0, 0 };
     }
 
     /// <summary>A thin diamond seen from both sides.</summary>
@@ -345,7 +345,7 @@ public static class FairyModel
     // ------------------------------------------------------------------ colours and textures
 
     /// <summary>
-    /// The sparrow's material, painted white (the colours are in the texture). The first colour row is the soft light of
+    /// The Morpho's material, painted white (the colours are in the texture). The first colour row is the soft light of
     /// her centre; every other row barely glows. The id texture blends between the two.
     /// </summary>
     public static byte[]? BuildMaterial(byte[] original, Vector3 color)
@@ -454,27 +454,9 @@ public static class FairyModel
 
     // ------------------------------------------------------------------ animation
 
-    /// <summary>Makes all the sparrow's animations play one of them (1 to 3), chosen for the body's movement.</summary>
-    public static byte[]? BuildAnimation(byte[] original, int choice)
-    {
-        if (original.Length < 26 || choice is < 1 or > Animations || U32(original, 0) != 0x20706170) // "pap "
-            return null;
-
-        var count = U16(original, 8);
-        var info = (int)U32(original, 14);
-        if (count != Animations || info + 40 * count > original.Length)
-            return null;
-
-        var data = (byte[])original.Clone();
-        var source = U16(original, info + 40 * (choice - 1) + 34);
-        for (var i = 0; i < count; i++)
-            BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(info + 40 * i + 34), source);
-        return data;
-    }
-
     /// <summary>
-    /// The sparrow's shoulder animation made to fly: its own timing and events, with the movement of the flying
-    /// animation (the first one in that file) instead of the pecking.
+    /// The minion's shoulder animation made to fly: its own timing and events, with the movement of the flying
+    /// animation (the first one in that file) instead of what it did there.
     /// </summary>
     public static byte[]? FlyInstead(byte[] perch, byte[] flight)
     {

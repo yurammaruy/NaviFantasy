@@ -142,24 +142,6 @@ public sealed class ConfigWindow : Window
             ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + 420f);
             ImGui.TextDisabled(Loc.Get("cfg_watcher_note"));
             ImGui.PopTextWrapPos();
-
-            var original = Loc.Get("cfg_anim_original");
-            string[] choices = { original, "1", "2", "3" };
-            ImGui.SetNextItemWidth(260f);
-            if (ImGui.BeginCombo($"{Loc.Get("cfg_anim")}##minionanim", choices[Math.Clamp(config.MinionAnimation, 0, 3)]))
-            {
-                for (var i = 0; i < choices.Length; i++)
-                {
-                    if (!ImGui.Selectable(choices[i], i == config.MinionAnimation))
-                        continue;
-
-                    config.MinionAnimation = i;
-                    save();
-                    UpdateMod();
-                }
-
-                ImGui.EndCombo();
-            }
         }
 
         ImGui.Separator();
